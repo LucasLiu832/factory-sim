@@ -50,7 +50,7 @@
     if (inn.length) { for (const o of inn) Sim.sell(o.id); G.u = { e: [], a: [], w: [], l: [] }; toast('info', '廠房大小改了，設備已全額退回，重新排一次'); } View.edit = null; step(6);
   }
   async function begin(p) {
-    if (!G || G.open) found(2); start('<div class="boot"><h1>準備廠房</h1><p>正在搬進設備…</p></div>'); Sim.relayout(); G.hk = hallKey(); if (p) for (const o of Layout.preset(G.site)) Sim.buy(o.t, o.x, o.y, o.r); if (p) Util.auto(G, ['e', 'a', 'w', 'l']); await View.load(G.site); enter(); edit(true); flowGuide(1);
+    if (!G || G.open) found(2); start('<div class="boot"><h1>準備廠房</h1><p>正在搬進設備…</p></div>'); Sim.relayout(); G.hk = hallKey(); if (p) { G.dr = {}; const l = Layout.preset(G.site); Sim.bulk(() => { for (const o of l) Sim.buy(o.t, o.x, o.y, o.r); }); } if (p) Util.auto(G, ['e', 'a', 'w', 'l']); await View.load(G.site); enter(); edit(true); flowGuide(1);
   }
   async function resumeGame() { Corp.P = resume.P; Corp.P.un = { easy: 0, real: 0, hard: 0, ...Corp.P.un }; for (const k in UN) UN[k] = Math.max(UN[k], Corp.P.un[k]); const g = resume.g; Sim.load(g); Corp.P.fac[Corp.P.cur] = Sim.G; G = Sim.G; start('<div class="boot"><h1>回到工廠</h1><p>正在載入…</p></div>'); await View.load(G.site); enter(); if (!G.open) { G.hk = G.hk || hallKey(); edit(true); } else setSpeed(0); if (G.over) over(); }
   function enter() { $('start').hidden = true; $('start').innerHTML = ''; View.size(); View.reset(); View.home(G.site); tab = 'fac'; dirty = true; render(); if (G.open && !G.over && !G.adm && !G.admL) AU.open('mv'); }
@@ -72,7 +72,7 @@
     const ops = G.staff.filter(p => p.role === 'op' || p.role === 'qa').length, L = [];
     { const q = OP.card(); if (q && q[4] === 'mres') L.push(q); }
     for (const g of Util.gripe().slice(0, 2)) L.push([g[0] === 'bad' ? 'warn' : g[0], g[1], g[2], '接水電', 'putil']);
-    if (A.nl.size) L.push(['warn', A.nl.size + ' 台設備接不到走道', '人過不去，機台停著。可以一鍵接好。', '接好走道', 'edit;fixa']); else if (!G.aw && G.objs.some(o => o.t === 'aisle') && !G.learn.seen.aw) L.push(['path', '走道可以一鍵接好了', '你以前放的走道還沒接起來。接好以後，大家走走道，比較快也比較不會受傷。', '看看怎麼接', 'edit;fixa']);
+    if (A.nl.size) L.push(['warn', A.nl.size + ' 台設備接不到走道', '人過不去，機台停著。可以一鍵接好。', '接好走道', 'edit;fixa']); else if (A.lk.length) L.push(['warn', A.lk[0].n + A.lk[0].s, (A.lk.length > 1 ? `總共 ${A.lk.length} 處。` : '') + (A.lk.some(k => k.l) ? '堆高機不能離開路線，這幾段先用人工推車，比較慢。' : '東西搬不過去。') + '可以一鍵接好。', '接好路線', 'edit;fixa']); else if (!G.aw && G.objs.some(o => o.t === 'aisle') && !G.learn.seen.aw) L.push(['path', '走道可以一鍵接好了', '你以前放的走道還沒接起來。接好以後，大家走走道，比較快也比較不會受傷。', '看看怎麼接', 'edit;fixa']);
     if (!A.ok) L.push(['warn', '產線不通', A.miss.length ? '還缺' + A.miss.join('、') + '，沒辦法生產。' : A.blocked[0] + '走不過去，請留出走道。', '調整佈局', 'edit']);
     if (G.offers.length && bl < r * 8) L.push(['cust', '手上訂單快做完了', `有 ${G.offers.length} 張詢價等你回覆。目前訂單只夠做 ${Math.max(0, bl / Math.max(1e-6, r)).toFixed(0)} 天。`, '看詢價', 'tab:sale']);
     if (days < 1.5 && !G.po.some(p => p.day <= G.day + 1)) L.push(['cube', W.raw + '快用完了', `庫存只夠 ${days.toFixed(1)} 天。一般到貨要 4 天。`, '去採購', 'line:mat']);
