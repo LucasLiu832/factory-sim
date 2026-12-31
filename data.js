@@ -2,10 +2,15 @@
 /* 靜態資料：場地、設備、站別、客戶、職務。格子 1 格 = 2 公尺。 */
 const CELL = 2;
 const SITES = {
-  s: { n: '小型', ping: 200, w: 12, h: 16, rent: 130000, kw: 200, maxStaff: 22, docks: [5], own: 1150e4, loan: 1200e4 },
-  m: { n: '中型', ping: 500, w: 18, h: 24, rent: 370000, kw: 400, maxStaff: 40, docks: [6, 12], own: 1700e4, loan: 2000e4 },
-  l: { n: '大型', ping: 1200, w: 26, h: 38, rent: 820000, kw: 1000, maxStaff: 90, docks: [6, 13, 19], own: 3800e4, loan: 4600e4 }
+  s: { n: '小型', ping: 305, w: 14, h: 18, rent: 130000, kw: 400, maxStaff: 99, lo: 50, own: 1150e4, loan: 1200e4 },
+  m: { n: '中型', ping: 929, w: 24, h: 32, rent: 430000, kw: 900, maxStaff: 299, lo: 100, own: 1700e4, loan: 2000e4 },
+  l: { n: '大型', ping: 1810, w: 34, h: 44, rent: 860000, kw: 1800, maxStaff: 500, lo: 300, own: 3800e4, loan: 4600e4 },
+  xl: { n: '超級', ping: 3088, w: 44, h: 58, rent: 1450000, kw: 3000, maxStaff: 900, lo: 500, own: 8000e4, loan: 9000e4 }
 };
+/* 各種大小跟小型比是幾倍；數量少的地方用 KS 取整 */
+const SZK = { s: 1, m: 3, l: 6, xl: 10 }, SZ = ['s', 'm', 'l', 'xl'];
+/* 依廠房面積判斷現在算哪一種大小（擴建以後會升級） */
+const tierOf = m2 => m2 >= 8200 ? 'xl' : m2 >= 4600 ? 'l' : m2 >= 2100 ? 'm' : 's';
 /* w,h：旋轉 0 時佔的格數；ops：操作員站的位置（公尺，相對中心） */
 const EQ = {
   saw:  { n: '鋸床', st: 0, w: 2, h: 2, price: 60e4, cap: 1180, ops: [[1.35, -.45], [1.35, .55]], kw: 8, mv: 15000, d: '把鋁材切成胚料，2 人操作' },
@@ -57,4 +62,4 @@ const DIFFS = {
   real: { n: '普通', p: 1, cash: 1, iv: 3, nw: .85, heat: 1, vat: 0, th: [.05, .07, .09, .1], d: '接近一般工廠的情況', r: ['意外照現實的頻率發生', '新人前兩週比較慢，要有人帶', '夏天悶熱會累，6 到 9 月電費較高', '面試只能問 3 題'] },
   hard: { n: '困難', p: 1.35, cash: .92, iv: 2, nw: .7, heat: 1, vat: 1, th: [.06, .09, .11, .13], d: '最接近真實經營', r: ['包含普通的全部規則', '每兩個月要繳營業稅，錢沒收到也要先繳', '客戶會來廠稽核，沒過會少訂單', '零用金要自己撥款', '面試只能問 2 題，新人更慢上手'] }
 };
-if (typeof module !== 'undefined') Object.assign(globalThis, { FLR, CELL, SITES, EQ, STAGES, ROLES, MIN_WAGE, CLIENTS, BASE_PRICE, MAT, PACKC, KWH, TRUCK, SEASON, SUR, GIV, TRAITS, DIFFS });
+if (typeof module !== 'undefined') Object.assign(globalThis, { SZK, SZ, tierOf, FLR, CELL, SITES, EQ, STAGES, ROLES, MIN_WAGE, CLIENTS, BASE_PRICE, MAT, PACKC, KWH, TRUCK, SEASON, SUR, GIV, TRAITS, DIFFS });

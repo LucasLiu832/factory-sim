@@ -49,7 +49,8 @@ const OfcUI = U => {
   const T = () => WALKOFS()[fl](U.fac()), snap = () => JSON.stringify({ C, c: g().cash, v: g().equipV }), dirty = () => { if (Walk.on || Walk.orb) Walk.ofReset(fl, U.fac(), U.crowd(fl)); Power.wake(600); };
   const own = () => { const G = g(); G.ofl = G.ofl || {}; G.ofl[fl] = C; }, isW = k => k === 'wall' || k === 'glass', keep = () => { un.push(snap()); if (un.length > 40) un.shift(); re = []; };
   const back = (a, b) => { if (!a.length) return; b.push(snap()); const s = JSON.parse(a.pop()); C = s.C; g().cash = s.c; g().equipV = s.v; own(); cur = null; kind = ''; dirty(); draw(); };
-  const home = () => { const w = innerWidth, h = innerHeight; O.x = O.y = 6; O.d = w < 700 ? 39 * Math.max(1, h / w / 2.1) : 27; const k = w < 700 ? 1 : 0; O.x += Math.cos(O.a) * -3.6 * k; O.y += Math.sin(O.a) * -3.6 * k; };
+  /* 右邊有操作面板，把樓層移到左邊看得見的地方 */
+  const home = () => { O.x = O.y = 6; O.d = 29; const k = (Wide.PANW + 24 + Wide.sf[1] - Wide.sf[3]) / 2 / (innerHeight / 2 / Math.tan(.31) / O.d); O.x += Math.sin(O.a) * k; O.y -= Math.cos(O.a) * k; };
   async function open(f) {
     if (busy || on) return; const G = g(); if (!Adm.on(G)) { toast('info', '先讓行政部門搬進行政樓，就能自己排辦公室'); U.adm(); return; } busy = 1; U.pause(); fl = +f || 2; el = $('ofe'); el.hidden = false; O = { x: 6, y: 6, a: 2.2, e: .92, d: 30 }; home(); const ok = await U.enter(fl, O); busy = 0; if (!ok) { el.hidden = true; return; } on = true; document.body.classList.add('ofm'); un = []; re = []; load();
   }

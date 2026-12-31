@@ -12,20 +12,21 @@ const SRC = { e: 'panel', a: 'comp', w: 'tower' }, UTN = { e: '電', a: '壓縮�
 /* 每種機台要的壓縮空氣（立方公尺／分）與冷卻水（公升／分），概略值 */
 const UN_ = { saw: [.2, 6], cnc: [.4, 0], weld: [.5, 8], qc: [.05, 0], pack: [.4, 0], imm: [.3, 30], inj: [.3, 30], sheet: [.2, 60], dry: [0, 0], form: [1, 25], gas1: [0, 0], pell: [0, 20], pell1: [0, 20], crush: [0, 0], crush1: [0, 0], dryer: [.2, 0], trim: [.3, 0], brew: [.2, 50], fill: [1.4, 15], steri: [.2, 60], smt: [.6, 0], reflow: [.2, 10], asmb: [.3, 0], press: [.6, 12], asmbk: [.4, 0], cmm: [.3, 0], edm: [.2, 14], cyc: [0, 0], laser: [.2, 18], asmbt: [.3, 0], boothb: [1.6, 0], boothf: [1.6, 20], booths: [1.6, 0], asmlb: [.6, 0], asmlf: [.6, 0], asmls: [.6, 0], rollb: [.1, 0], rollf: [.1, 0], rolls: [.1, 0], pressl: [1.2, 20], bodyw: [1.6, 40], paintc: [2.4, 30], light: [.1, 0], final: [1, 0], fus: [1.2, 0], wing: [1.2, 0], join: [2, 10], avio: [.1, 0], deliv: [.2, 0] };
 /* 二樓夾層的大小（格）與加蓋費用 */
-const F2 = { s: [8, 5, 180e4], m: [10, 7, 320e4], l: [14, 9, 560e4] };
+const F2 = { s: [8, 5, 180e4], m: [10, 7, 320e4], l: [14, 9, 560e4], xl: [18, 12, 900e4] };
 const Util = {
   U: null, cal: {},
   need(o) { const e = EQ[o.t]; if (e.need) return { e: e.kw }; if (e.st === undefined && !['imm', 'crush', 'pell', 'gas'].includes(o.t)) return null; const u = UN_[e.sp || o.t] || [.2, 0], r = {}; if (e.kw > .9) r.e = e.kw; if (u[0]) r.a = u[0]; if (u[1]) r.w = u[1]; return Object.keys(r).length ? r : null; },
   /* 一座能供應多少：讓建議佈局剛好需要小 1、中 2、大 3 座，再留兩成五餘裕 */
   sup(site) {
-    const k = W.k + site; if (this.cal[k]) return this.cal[k]; const n = { s: 1, m: 2, l: 3 }[site], t = { e: 26 * n, a: 0, w: 0 }; for (const o of Layout.base(site)) { const q = this.need(o); if (q) for (const x in q) t[x] += q[x]; }
+    const k = W.k + W.v + site; if (this.cal[k]) return this.cal[k]; const n = { s: 1, m: 2, l: 3, xl: 5 }[site], t = { e: 26 * n, a: 0, w: 0 }; for (const o of Layout.base(site)) { const q = this.need(o); if (q) for (const x in q) t[x] += q[x]; }
     if (t.w) t.e += 4 * n; const up = (v, s) => Math.ceil(v * 1.25 / n / s) * s; return this.cal[k] = { n, e: up(t.e, 10), a: Math.max(1, up(t.a, .5)), w: Math.max(40, up(t.w, 20)), hasW: t.w > 0, hasA: t.a > 0 };
   },
+  supk(site) { const s = this.sup(site), k = SITES[site].kk || 1; return k > 1 ? { ...s, e: Math.ceil(s.e * k / 10) * 10 } : s; },
   cells(o, S, ring) { const a = Layout.rect(o), r = []; for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) r.push(y * S.w + x); if (ring) { for (let x = a.x0; x < a.x1; x++) { if (a.y0) r.push((a.y0 - 1) * S.w + x); if (a.y1 < S.h) r.push(a.y1 * S.w + x); } for (let y = a.y0; y < a.y1; y++) { if (a.x0) r.push(y * S.w + a.x0 - 1); if (a.x1 < S.w) r.push(y * S.w + a.x1); } } return r; },
   nb(i, S) { const x = i % S.w, y = (i / S.w) | 0, r = []; if (x) r.push(i - 1); if (x < S.w - 1) r.push(i + 1); if (y) r.push(i - S.w); if (y < S.h - 1) r.push(i + S.w); return r; },
   /* 每一種線路：從來源沿著線走，走得到的機台才有供應；同一個網路的來源一起分擔 */
   calc(G) {
-    const S = SITES[G.site], sp = this.sup(G.site), n = S.w * S.h, u = G.u, U = { net: {}, ok: {}, load: { e: 0, a: 0, w: 0 }, sup: { e: 0, a: 0, w: 0 }, r: { e: 1, a: 1, w: 1 }, miss: [], live: { e: new Set(), a: new Set(), w: new Set() } }, l = G.objs.filter(o => !o.f);
+    const S = SITES[G.site], sp = this.supk(G.site), n = S.w * S.h, u = G.u, U = { net: {}, ok: {}, load: { e: 0, a: 0, w: 0 }, sup: { e: 0, a: 0, w: 0 }, r: { e: 1, a: 1, w: 1 }, miss: [], live: { e: new Set(), a: new Set(), w: new Set() } }, l = G.objs.filter(o => !o.f);
     for (const o of G.objs) { o._u = 1; o._um = []; }
     for (const t of ['e', 'a', 'w']) {
       const on = new Uint8Array(n); for (const i of u[t]) on[i] = 1; const srcs = l.filter(o => EQ[o.t].src === t && !(o.down > 0) && (t === 'e' || o._u > 0)), id = new Int32Array(n).fill(-1), nets = [];
@@ -36,7 +37,7 @@ const Util = {
       for (const N of nets) { U.sup[t] += N.sup; const r = N.load > N.sup ? N.sup / N.load : 1; U.r[t] = Math.min(U.r[t], r); if (r < 1) for (const o of N.at) o._u *= r; }
       id.forEach((v, i) => { if (v >= 0) U.live[t].add(i); });
     }
-    const L = U.lux = new Float32Array(n); for (const i of u.l) { const x = i % S.w, y = (i / S.w) | 0; for (let Y = Math.max(0, y - 5); Y <= Math.min(S.h - 1, y + 5); Y++) for (let X = Math.max(0, x - 5); X <= Math.min(S.w - 1, x + 5); X++) { const d = Math.hypot(X - x, Y - y); if (d < 5.5) L[Y * S.w + X] += 340 / (1 + (d / 1.9) ** 2); } }
+    const L = U.lux = new Float32Array(n); const bl = G.lx || {}; for (const i of u.l) { if (bl[i]) continue; const x = i % S.w, y = (i / S.w) | 0; for (let Y = Math.max(0, y - 5); Y <= Math.min(S.h - 1, y + 5); Y++) for (let X = Math.max(0, x - 5); X <= Math.min(S.w - 1, x + 5); X++) { const d = Math.hypot(X - x, Y - y); if (d < 5.5) L[Y * S.w + X] += 340 / (1 + (d / 1.9) ** 2); } }
     let dk = 0, m = 0; U.dark = []; for (const o of l) if (EQ[o.t].ops && EQ[o.t].ops.length) { const c = this.cells(o, S, 1), v = c.reduce((s, i) => s + L[i], 0) / c.length, w = o.t === 'qc' ? 500 : 300, k = Math.min(1, v / w); o._lx = v; m++; dk += 1 - k; if (k < .8) U.dark.push(o); if (o.t === 'qc') U.qc = Math.min(U.qc === undefined ? 1 : U.qc, k); }
     U.dk = m ? dk / m : 0; U.qc = U.qc === undefined ? 1 : U.qc; return this.U = U;
   },
@@ -68,7 +69,7 @@ const Util = {
   paint(G, t, i, on) { const l = G.u[t], k = l.indexOf(i); if (on === (k >= 0)) return 0; const c = this.cost(t, 1); if (on) { if (G.cash < c) return -1; l.push(i); G.cash -= c; G.equipV += c; } else { l.splice(k, 1); G.cash += G.open ? 0 : c; G.equipV -= c; } this.calc(G); return c; },
   /* 在牆邊找不擋路的位置放來源 */
   place(site, list) {
-    const S = SITES[site], sp = this.sup(site), out = list.map(o => ({ ...o })), ids = () => out.map((o, i) => ({ id: i + 1, ...o }));
+    const S = SITES[site], sp = this.supk(site), out = list.map(o => ({ ...o })), ids = () => out.map((o, i) => ({ id: i + 1, ...o }));
     let A = Layout.analyze(site, ids()); const was = A.ok, use = new Set(); for (const l of A.legs) for (const p of l.paths) for (const i of p) use.add(i);
     const spots = []; for (let y = S.h - 1; y >= 0; y--) spots.push([0, y], [S.w - 1, y]); for (let x = 1; x < S.w - 1; x++) spots.push([x, S.h - 1], [x, 0]); for (let y = S.h - 2; y > 0; y--) for (let x = 1; x < S.w - 1; x++) spots.push([x, y]);
     const need = []; for (let i = 0; i < sp.n; i++) { need.push('panel'); if (sp.hasA) need.push('comp'); if (sp.hasW) need.push('tower'); }

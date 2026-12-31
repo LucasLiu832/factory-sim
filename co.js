@@ -39,7 +39,7 @@ const PPE = {
   ear:   { n: '耳塞', c: 40, r: 1, d: '長期噪音會傷聽力，也比較容易累' },
   mask:  { n: '防塵口罩', c: 150, r: 1, d: '現場粉塵和煙多，少生病' }
 };
-const PAL = ['#1F3A5F', '#0F5E57', '#3C4A52', '#6B2E2E', '#2F5D3A', '#5B4A86', '#8A5A1E', '#C9CED1'], HPAL = ['#F2F2EC', '#F4B41A', '#2467B3', '#C8321F', '#2E8B57', '#E8762C'], VPAL = ['#F26A1B', '#C6E02B', '#E03A2E', '#2E86DE'];
+const PAL = ['#1F3A5F', '#0F5E57', '#3C4A52', '#6B2E2E', '#2F5D3A', '#5B4A86', '#8A5A1E', '#C9CED1'], HPAL = ['#F2F2EC', '#F4B41A', '#2467B3', '#C8321F', '#2E8B57', '#E8762C'], VPAL = ['#F26A1B', '#C6E02B', '#E03A2E', '#2E86DE', '#E0457B', '#8E63C7', '#1FA08A'];
 const MARK = {
   shape: { round: '圓形', hex: '六角', shield: '盾形', square: '方形', none: '不加框' }, sym: { gear: '齒輪', bolt: '閃電', peak: '山形', arrow: '箭頭', leaf: '葉子', cube: '方塊', word: '文字' },
   P: {
@@ -49,16 +49,20 @@ const MARK = {
   }
 };
 const CO = {
+  /* 背心分部門，安全帽只分職級：作業員、班長、組長、課長、部長、廠長 */
+  VD: { mfg: '#F26A1B', qa: '#C6E02B', mt: '#2E86DE', wh: '#E0457B', ad: '#8E63C7' }, HAT: ['#F2F2EC', '#F4B41A', '#2467B3', '#2E8B57', '#E8762C', '#C8321F'], RKN: ['作業員', '班長', '組長', '課長', '部長', '廠長'],
+  dept: p => { const d = HR.DEPT.find(d => d[2].includes(p.role)); return d ? d[0] : 'ad'; }, vestOf: p => (Sim.G.brand.vd || CO.VD)[CO.dept(p)] || '#F26A1B', hatOf: p => (Sim.G.brand.hat || CO.HAT)[CO.rkOf(p)],
+  fixB(b) { if (!b.vd) b.vd = { ...CO.VD, ...(b.vc ? { mfg: b.vc } : {}) }; if (!b.hat) { b.hat = CO.HAT.slice(); if (b.helm) { b.hat[0] = b.helm.op || b.hat[0]; if (b.helm.lead) b.hat[1] = b.helm.lead; if (b.helm.mgr) b.hat[5] = b.helm.mgr; } } return b; },
   /* 招牌上的公司名稱：太長就把字縮小，全部都要看得到。回傳寬度 */
   fit(c, s, px, max, min = .5) { const f = v => { c.font = `700 ${v}px "Noto Sans TC",sans-serif`; return c.measureText(s).width; }; let w = f(px); if (w > max) w = f(Math.max(px * min, px * max / w)); return Math.min(max, w); },
-  brand: () => ({ n: '我的工廠', shape: 'hex', sym: 'gear', tx: '鋼', c1: '#F4A622', c2: '#14191B', uni: '#1F3A5F', pants: '#2A3036', vest: 1, vc: '#F26A1B', helm: { op: '#F2F2EC', lead: '#F4B41A', tech: '#2467B3', mgr: '#C8321F' }, glove: '#D9D3C4' }),
+  brand: () => ({ n: '我的工廠', shape: 'hex', sym: 'gear', tx: '鋼', c1: '#F4A622', c2: '#14191B', uni: '#1F3A5F', pants: '#2A3036', vest: 1, vd: { ...CO.VD }, hat: CO.HAT.slice(), glove: '#D9D3C4' }),
   ppe: () => ({ helm: 1, gog: 1, glove: 1, shoe: 1, ear: 0, mask: 0 }),
   sup: ind => (SUPS[ind] || SUPS.metal).map(() => ({ k: 1, n: 0, late: 0, bad: 0, q: 0, qn: 0 })),
   esc: t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'),
   svg(b, s = 64) { const w = b.sym === 'word', sh = b.shape !== 'none'; return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" role="img" aria-label="公司標誌">${sh ? `<path d="${MARK.P[b.shape]}" fill="${b.c1}"/>` : ''}${w ? `<text x="50" y="${[...b.tx].length > 1 ? 63 : 70}" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-weight="700" font-size="${[...b.tx].length > 1 ? 36 : 56}" fill="${sh ? b.c2 : b.c1}">${CO.esc(b.tx)}</text>` : `<path fill-rule="evenodd" d="${MARK.P[b.sym]}" fill="${sh ? b.c2 : b.c1}"/>`}</svg>`; },
   /* 畫在 canvas 上，單位方塊 100 × 100 */
   draw(cx, b) { const sh = b.shape !== 'none'; if (sh) { cx.fillStyle = b.c1; cx.fill(new Path2D(MARK.P[b.shape])); } cx.fillStyle = sh ? b.c2 : b.c1; if (b.sym === 'word') { const k = [...b.tx].length > 1; cx.font = `700 ${k ? 36 : 56}px "Noto Sans TC",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillText(b.tx, 50, k ? 63 : 70); } else cx.fill(new Path2D(MARK.P[b.sym]), 'evenodd'); },
-  helmOf: p => p.role === 'mgr' || (p.rk || 0) >= 3 ? 'mgr' : p.rk ? 'lead' : p.role === 'tech' ? 'tech' : 'op',
+  rkOf: p => p.role === 'mgr' ? 5 : Math.min(4, p.rk || 0),
   /* 沒戴的防護具讓受傷機率變成幾倍 */
   risk: g => Object.keys(PPE).reduce((s, k) => s * (g.ppe[k] ? 1 : PPE[k].r), 1),
   ppeCost: g => Object.keys(PPE).reduce((s, k) => s + (g.ppe[k] ? PPE[k].c : 0), 0) + (g.brand.vest ? 25 : 0) + 180,

@@ -24,17 +24,20 @@ const View = (() => {
   function init(c) { cv = c; cx = c.getContext('2d'); size(); addEventListener('resize', size); }
   function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(Power.m.dpr, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; grade = null; }
   const dim = s => floor ? { w: F2[s][0], h: F2[s][1] } : SITES[s];
-  function home(site, full, bottom = 250) {
-    if (orb) { const D = SITES[site], w = D.w * 2, h = D.h * 2; orb.x = w / 2; orb.y = h / 2; const c = Math.abs(Math.cos(orb.a)), k = Math.abs(Math.sin(orb.a)), across = w * k + h * c, deep = w * c + h * k, q = Math.tan(.31); orb.d = Math.max(across / 2 / q / (W / H) * .92, deep * .5 / q) + deep * .22; orb.lf = 0; if (edit) { const v = orb.lf = bottom * .36 * 2 * q * orb.d / H / Math.sin(orb.e); orb.x -= Math.cos(orb.a) * v; orb.y -= Math.sin(orb.a) * v; } return; }
-    const G = dim(site), w = G.w * 2, h = G.h * 2; const pw = (w * RX[0] + h * RX[1]), ph = (w * .3838 + h * .5481); const Hh = H - bottom - 130;
-    z = full ? Math.min(W * .97 / pw, Hh / ph) : Math.max(Math.min(W * 1.9 / pw, 26), W * .97 / pw); if (W > 700) z = Math.min(34, Math.max(z, Math.min(W * .8 / pw, (H - 150) / ph)));
+  /* 左邊選單和右邊面板蓋住的地方不算，廠房放在看得到的中間 */
+  let PD = [0, 0, 0, 0]; const midX = () => (PD[0] + W - PD[1]) / 2;
+  function home(site, full) {
+    const bottom = 0; if (typeof Wide !== 'undefined') PD = Wide.pad(!!edit); const VW = Math.max(200, W - PD[0] - PD[1]), VH = H - 70;
+    if (orb) { const D = SITES[site], w = D.w * 2, h = D.h * 2; orb.x = w / 2; orb.y = h / 2; const c = Math.abs(Math.cos(orb.a)), k = Math.abs(Math.sin(orb.a)), across = w * k + h * c, deep = w * c + h * k, q = Math.tan(.31); orb.d = Math.max(across / 2 / q / (VW / H) * .92, deep * .5 / q) + deep * .22; orb.lf = 0; { const v = (midX() - W / 2) * 2 * q * orb.d / H; orb.x += Math.sin(orb.a) * v; orb.y -= Math.cos(orb.a) * v; } return; }
+    const G = dim(site), w = G.w * 2, h = G.h * 2; const pw = (w * RX[0] + h * RX[1]), ph = (w * .3838 + h * .5481); 
+    z = Math.min(VW * .97 / pw, (full ? VH : H * 1.12) / ph); if (!full && H < 520) z = Math.max(z, Math.min(17, VW * 1.15 / pw));
     const os = !full && Sim.G && Sim.G.objs ? Sim.G.objs.filter(o => o.t !== 'dock' && (o.f || 0) === floor && EQ[o.t] && EQ[o.t].cap) : [];
-    if (os.length > 3) { const X = os.map(o => { const e = EQ[o.t], r = o.r % 2; return [o.x * 2 + (r ? e.h : e.w), o.y * 2 + (r ? e.w : e.h)]; }), m = i => { const v = X.map(p => p[i]); return [Math.min(...v), Math.max(...v)]; }, a = m(0), b = m(1); return look((a[0] + a[1]) / 2, (b[0] + b[1]) / 2, 130 + Hh / 2); }
-    look(w * .5, h * (full ? .5 : .42), 130 + Hh / 2);
+    if (os.length > 3) { const X = os.map(o => { const e = EQ[o.t], r = o.r % 2; return [o.x * 2 + (r ? e.h : e.w), o.y * 2 + (r ? e.w : e.h)]; }), m = i => { const v = X.map(p => p[i]); return [Math.min(...v), Math.max(...v)]; }, a = m(0), b = m(1); return look((a[0] + a[1]) / 2, (b[0] + b[1]) / 2, 40 + H / 2); }
+    look(w * .5, h * .5, (full ? 34 : 26) + H / 2);
   }
-  function look(x, y, sy = H * .45) { if (orb) { orb.x = x; orb.y = y; return; } ox = oy = 0; const p = S(x, y); ox = W / 2 - p[0]; oy = sy - p[1]; }
+  function look(x, y, sy = H * .45) { if (orb) { orb.x = x; orb.y = y; return; } ox = oy = 0; const p = S(x, y); ox = midX() - p[0]; oy = sy - p[1]; }
   const clampPan = () => { const G = SITES[Sim.G.site], c = S(G.w, G.h); ox += Math.max(0, W * .1 - c[0]) - Math.max(0, c[0] - W * .9) ; oy += Math.max(0, H * .15 - c[1]) - Math.max(0, c[1] - H * .8); const p = S(G.w, G.h); };
-  function pan(dx, dy) { if (orb) { const k = 1 / Walk.oZ(), D = SITES[Sim.G.site], c = Math.cos(orb.a), s = Math.sin(orb.a), v = dy * k / Math.sin(orb.e); orb.x = Sim.clamp(orb.x + c * v - s * dx * k, 0, D.w * 2); orb.y = Sim.clamp(orb.y + s * v + c * dx * k, 0, D.h * 2); return; } ox += dx; oy += dy; const G = dim(Sim.G.site), a = inv(W / 2, H / 2); const x = Sim.clamp(a[0], -2, G.w * 2 + 2), y = Sim.clamp(a[1], -4, G.h * 2 + 2); if (x !== a[0] || y !== a[1]) look(x, y, H / 2); }
+  function pan(dx, dy) { if (orb) { const k = 1 / Walk.oZ(), D = SITES[Sim.G.site], c = Math.cos(orb.a), s = Math.sin(orb.a), v = dy * k / Math.sin(orb.e); orb.x = Sim.clamp(orb.x + c * v - s * dx * k, 0, D.w * 2); orb.y = Sim.clamp(orb.y + s * v + c * dx * k, 0, D.h * 2); return; } ox += dx; oy += dy; const G = dim(Sim.G.site), a = inv(midX(), H / 2); const x = Sim.clamp(a[0], -2, G.w * 2 + 2), y = Sim.clamp(a[1], -4, G.h * 2 + 2); if (x !== a[0] || y !== a[1]) look(x, y, H / 2); }
   function zoom(k, sx, sy) { if (orb) { orb.d = Sim.clamp(orb.d / k, 12, 170); return; } const a = inv(sx, sy), n = Sim.clamp(z * k, 5, 64); z = n; const p = S(a[0], a[1]); ox += sx - p[0]; oy += sy - p[1]; }
 
   /* ---------- 制服上色：遮罩 紅=上衣 綠=褲子 藍=手；配件圖集 紅=背心 綠=安全帽 ---------- */
@@ -50,12 +53,15 @@ const View = (() => {
   function wear() {
     const G = Sim.G; if (!G || !raws.length) return; const b = G.brand, P = G.ppe;
     raws.forEach((im, i) => { if (i < ATLAS_Q) sheets[i] = tint(im, masks[i], [b.uni, b.pants, P.glove ? b.glove : null], REF); });
-    hats = {}; const by = {}; for (const k in b.helm) { const c = b.helm[k]; if (!by[c]) by[c] = raws.map((im, i) => i >= ATLAS_Q ? tint(im, masks[i], [b.vc, c, null], REFO) : null); hats[k] = by[c]; }
+    hats = {};
   }
+  /* 背心和安全帽依部門、職級上色：一小張一小張染，用到才做 */
+  function gear(n, col, hat) { const k = n + col; let m = hats[k]; if (m === undefined) { const a = ATLAS[n]; if (!a || !raws[a[0]] || !masks[a[0]]) return null; const cut = (im, q = im.width / raws[a[0]].width) => { const c = document.createElement('canvas'); c.width = a[3]; c.height = a[4]; c.getContext('2d').drawImage(im, a[1] * q, a[2] * q, a[3] * q, a[4] * q, 0, 0, a[3], a[4]); return c; }; m = hats[k] = tint(cut(raws[a[0]]), cut(masks[a[0]]), hat ? [null, col, null] : [col, null, null], REFO); } return m; }
+  function wearOn(n, x, y, col, hat) { const m = gear(n, col, hat), a = ATLAS[n]; if (!m) return; const k = z / PPM, p = S(x, y); cx.drawImage(m, p[0] - a[5] * k, p[1] - a[6] * k, a[3] * k, a[4] * k); }
   /* 識別頁的大圖 */
   async function dress(c, w) {
     const N = ['', '_m', '_v', '_vm', '_h', '_g'], B = bigs[w] = bigs[w] || await Promise.all(N.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who_${w}${n}.webp`; }))), G = Sim.G; if (!G || !c.isConnected) return; const b = G.brand, P = G.ppe, g = c.getContext('2d'); c.width = B[0].width; c.height = B[0].height; const full = v => { const k = document.createElement('canvas'); k.width = k.height = 2; const q = k.getContext('2d'); q.fillStyle = v; q.fillRect(0, 0, 2, 2); return k; };
-    g.drawImage(tint(B[0], B[1], [b.uni, b.pants, P.glove ? b.glove : null], REF), 0, 0); if (b.vest) g.drawImage(tint(B[2], B[3], [b.vc, null, null], REFO), 0, 0); if (P.gog) g.drawImage(B[5], 0, 0); if (P.helm) g.drawImage(tint(B[4], full('#0f0'), [null, b.helm.op, null], REFO), 0, 0);
+    g.drawImage(tint(B[0], B[1], [b.uni, b.pants, P.glove ? b.glove : null], REF), 0, 0); if (b.vest) g.drawImage(tint(B[2], B[3], [b.vd.mfg, null, null], REFO), 0, 0); if (P.gog) g.drawImage(B[5], 0, 0); if (P.helm) g.drawImage(tint(B[4], full('#0f0'), [null, b.hat[0], null], REFO), 0, 0);
     g.save(); g.translate(...(w === 'm' ? LOGO_M : LOGO_F)); g.scale(.3, .3); CO.draw(g, b); g.restore();
   }
   const LOGO_M = [330, 255], LOGO_F = [325, 270];
@@ -134,7 +140,7 @@ const View = (() => {
       a.p = p; a.fork = p.role === 'logi' && li < nf.length; if (p.role === 'logi') { if (a.fork) fk[li].used = true; li++; }
       if (p.role === 'op' || p.role === 'qa') {
         const o = p.at && G.objs.find(o => o.id === p.at); if (o) { const i = (o.ops || []).indexOf(p.id), q = Layout.local(o, (EQ[o.t].ops || IMMP)[Math.max(0, i)]), k = o.id + ',' + i + ',' + o.x + ',' + o.y + ',' + o.r; if (a.goal !== k) { a.goal = k; a.obj = o; go(a, q[0], q[1], 1); } } else if (a.goal !== 'idle') { a.goal = 'idle'; a.obj = null; roam(a); }
-      } else if (p.role === 'tech') { const o = G.objs.find(o => !o.f && o.down > 0 && o.why !== '搬遷安裝'); if (o) { const k = 'fix' + o.id; if (a.goal !== k) { a.goal = k; a.obj = o; const q = Layout.local(o, [EQ[o.t].ops[0][0], EQ[o.t].ops[0][1] - .8]); go(a, q[0], q[1], 1); } } else if (a.goal.startsWith('fix') || !a.goal) { a.goal = 'roam'; a.obj = null; } }
+      } else if (p.role === 'tech') { const o = G.objs.find(o => !o.f && o.down > 0 && o.why !== '搬遷安裝'); if (o) { const k = 'fix' + o.id; if (a.goal !== k) { a.goal = k; a.obj = o; const h = (EQ[o.t].ops && EQ[o.t].ops[0]) || IMMP[0], q = Layout.local(o, [h[0], h[1] - .8]); go(a, q[0], q[1], 1); } } else if (a.goal.startsWith('fix') || !a.goal) { a.goal = 'roam'; a.obj = null; } }
     }
     for (const k of agents.keys()) if (!live.has(k)) agents.delete(k);
     for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !o._nl && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
@@ -158,6 +164,21 @@ const View = (() => {
     if (j.st === 0) { if (a.jt > T * .4) { a.load = j.k; a.lz = Math.min(.12, (u - .4) / .5 * .12); } if (u < 1) return; a.lz = .12; j.st = 1; a.jt = 0; leg_(a, j.ei, j.eo && j.e); }
     else { a.lz = .12 * (1 - Math.min(1, u / .6)); if (u < .7) return; if (inHall(a) && a.fork) { drops.push({ k: j.k, x: a.x + 1.05 * Math.cos(f), y: a.y + 1.05 * Math.sin(f), a: f, t: 16 }); if (drops.length > 8) drops.shift(); } a.load = 0; a.jt = 0; a.job = null; a.wait = .3; if (a.fork) a.rev = inHall(a) ? 1.1 : 0; }
   }
+  /* 廠長：照製程順序一站一站看，站一下、記錄，再去下一站。老闆叫他，就先過來 */
+  function tour(a) {
+    const G = Sim.G, L = G.objs.filter(o => !o.f && EQ[o.t].st !== undefined && EQ[o.t].ops.length), by = [...new Set(L.map(o => EQ[o.t].st))].sort((p, q) => p - q); if (!by.length) return roam(a);
+    a.ti = ((a.ti ?? -1) + 1) % by.length; const c = L.filter(o => EQ[o.t].st === by[a.ti]), o = c.find(o => o.down > 0) || c[Math.floor(Math.random() * c.length)], nx = L.find(o => EQ[o.t].st === by[(a.ti + 1) % by.length]); a.vis = o; a.last = a.now; a.now = EQ[o.t].n; a.next = nx ? EQ[nx.t].n : '';
+    const p = EQ[o.t].ops[0], q = Layout.local(o, [p[0] + (p[0] < 0 ? -.9 : .9), p[1] - 1.1]), x0 = a.x, y0 = a.y; go(a, q[0], q[1]); if (!a.path.length && Math.hypot(q[0] - x0, q[1] - y0) > 2) roam(a);
+  }
+  /* 進去巡視時，已經上工的人就在自己的位置，不要全擠在門口 */
+  const settle = () => { for (const a of agents.values()) if (a.path.length > 5 && (a.p.role === 'op' || a.p.role === 'qa') && !a.call) { const q = a.path[a.path.length - 1]; a.x = q[0]; a.y = q[1]; a.path = []; a.fresh = 0; } else if (a.path.length > 5 && !a.fork && !a.job) { const n = 2 + Math.floor(Math.random() * (a.path.length - 3)), q = a.path[n]; a.x = q[0]; a.y = q[1]; a.path = a.path.slice(n + 1); } };
+  const chief = () => [...agents.values()].find(a => a.p.role === 'mgr') || null;
+  /* 請他過來：回傳大約幾秒 */
+  function call(x, y, cb) {
+    const a = chief(); if (!a) return 0; const d0 = Math.hypot(a.x - x, a.y - y); a.path = []; if (d0 > 2.2) go(a, x, y); let l = 0, p = [a.x, a.y]; for (const q of a.path) { l += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }
+    while (a.path.length > 1 && Math.hypot(a.path[a.path.length - 1][0] - x, a.path[a.path.length - 1][1] - y) < .9) a.path.pop(); a.act = ''; const s = Math.min(15, Math.max(2, l / 3.4)); a.call = { x, y, cb, t: s + 2, v: Math.max(3.4, l / 13) }; return Math.round(s);
+  }
+  function called(a, dt) { const c = a.call; c.t -= dt; if (a.path.length && c.t > 0) return; if (a.path.length) { const q = a.path[a.path.length - 1]; a.x = q[0]; a.y = q[1]; a.path = []; } a.call = null; a.stay = 9; a.act = 'tablet'; const w = typeof Walk !== 'undefined' && Walk.on ? Walk.cam : c; a.dir = ((Math.round(Math.atan2(w.y - a.y, w.x - a.x) / (Math.PI / 4)) % 8) + 8) % 8; c.cb && c.cb(); }
   /* 沒有固定機台的人，站在最近的設備旁邊記錄 */
   function face(a) { if (a.p.role === 'clean') { a.act = 'sweep'; const q = a.sp && Sim.G.cl.sp.find(s => s.id === a.sp); if (q) { a.an = Math.atan2(q.y - a.y, q.x - a.x); a.dir = ((Math.round(a.an / (Math.PI / 4)) % 8) + 8) % 8; } return; } let b = null, bd = 6; for (const o of Sim.G.objs) if (!o.f && EQ[o.t].st !== undefined) { const c = Layout.center(o), d = Math.hypot(c[0] - a.x, c[1] - a.y); if (d < bd) { bd = d; b = c; } } if (b) { a.dir = ((Math.round(Math.atan2(b[1] - a.y, b[0] - a.x) / (Math.PI / 4)) % 8) + 8) % 8; a.act = a.p.role === 'tech' || a.p.role === 'mgr' || a.p.role === 'qa' ? 'tablet' : 'idle'; } else a.act = 'idle'; if (a.p.slack) a.act = 'phone'; }
   /* 操作員偶爾沿著機台走幾步去看一眼，再走回來 */
@@ -166,10 +187,11 @@ const View = (() => {
     if (sp && Sim.G) { const q = dt * Math.min(1.7, Math.sqrt(sp)); for (const o of Sim.G.objs) if (o._run) o._mt = (o._mt ?? o.id * 1.37 % 7) + q; }
     t += dt * Math.min(1, sp ? 1 : 0); if (!sp) return; const v = 1.55 * Math.min(2.6, .7 + sp * .5); for (const d of drops) d.t -= dt; if (drops.length && drops[0].t <= 0) drops.shift();
     for (const a of agents.values()) {
+      if (a.call) called(a, dt); else if (a.fol && a.p.role === 'mgr' && typeof Walk !== 'undefined' && Walk.on && !Walk.fl && !Walk.room) { const w = Walk.cam, d = Math.hypot(a.x - w.x, a.y - w.y); if (d > 3 && (a.fw = (a.fw || 0) - dt) <= 0) { a.fw = .8; const y = w.a + 2.5; go(a, w.x + Math.cos(y) * 1.4, w.y + Math.sin(y) * 1.4); } else if (d < 1.7) a.path = []; }
       if (a.rev > 0) { const f = a.dir * Math.PI / 4, m = v * dt; a.rev -= m; a.x -= Math.cos(f) * m; a.y -= Math.sin(f) * m; a.mv = 1; continue; }
       a.cart = !a.fork && a.p.role === 'logi' ? 1 : 0;
       if (a.path.length) {
-        const [x, y] = a.path[0], dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), m = v * dt * (a.fork ? 1.7 : 1); if (d <= m) { a.x = x; a.y = y; a.path.shift(); } else { a.x += dx / d * m; a.y += dy / d * m; a.an = Math.atan2(dy, dx); a.dir = ((Math.round(a.an / (Math.PI / 4)) % 8) + 8) % 8; } a.ph += dt * v * 4.2; a.mv = 1; a.act = ''; continue;
+        const [x, y] = a.path[0], dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), m = a.call ? a.call.v * dt : v * dt * (a.fork ? 1.7 : a.fol ? 1.5 : 1); if (d <= m) { a.x = x; a.y = y; a.path.shift(); } else { a.x += dx / d * m; a.y += dy / d * m; a.an = Math.atan2(dy, dx); a.dir = ((Math.round(a.an / (Math.PI / 4)) % 8) + 8) % 8; } a.ph += dt * v * 4.2; a.mv = 1; a.act = ''; continue;
       }
       a.mv = 0; if (a.obj && (a.p.at === a.obj.id || a.goal.startsWith('fix'))) {
         const o = a.obj, fx = a.goal.startsWith('fix'), k = fx ? 0 : (o.ops || []).indexOf(a.p.id), f = o.t === 'pack' && k === 1 ? 0 : 4; a.dir = (f + o.r * 2) % 8;
@@ -177,7 +199,7 @@ const View = (() => {
         a.act = fx ? 'fix' : a.p.slack ? 'phone' : !o._run ? 'idle' : a.home ? 'tablet' : o.t === 'pack' ? 'pack' : o.t === 'qc' ? 'qc' : (a.p.id + Math.floor(t / 26)) % 2 ? 'panel' : 'tend';
         if (!fx && !a.home && o._run && o.t !== 'pack' && o.t !== 'qc') { a.tk = (a.tk ?? 6 + Math.random() * 18) - dt; if (a.tk <= 0) { a.tk = 14; stroll(a, o); } } continue;
       }
-      if (a.home) a.home = null; if (a.p.role === 'logi') { a.act = a.cart ? 'push' : ''; if (a.job) work(a, dt); else if ((a.wait -= dt) <= 0) { a.wait = .4; haul(a); } } else { if (!a.act) face(a); if ((a.wait -= dt) <= 0) { a.wait = 5 + Math.random() * 9; roam(a); } }
+      if (a.home) a.home = null; if (a.p.role === 'logi') { a.act = a.cart ? 'push' : ''; if (a.job) work(a, dt); else if ((a.wait -= dt) <= 0) { a.wait = .4; haul(a); } } else if (a.p.role === 'mgr') { if (!a.act) { face(a); if (a.vis) { const c = Layout.center(a.vis); a.dir = ((Math.round(Math.atan2(c[1] - a.y, c[0] - a.x) / (Math.PI / 4)) % 8) + 8) % 8; } } if (a.stay > 0) a.stay -= dt; else if (!a.fol && !a.call && (a.wait -= dt) <= 0) { a.wait = 9 + Math.random() * 8; a.act = ''; tour(a); } } else { if (!a.act) face(a); if ((a.wait -= dt) <= 0) { a.wait = 5 + Math.random() * 9; roam(a); } }
     }
     for (const k of trucks) { if (k.leave) { k.v = Math.min(9, k.v + dt * 5); k.y -= k.v * dt; if (k.y < -34) { k.leave = 0; k.y = -34; k.v = 9; k.in = 1; } } else if (k.in) { const d = -5.4 - k.y; k.y += Math.max(.5, Math.min(9, d * .9)) * dt; if (d < .1) { k.y = -5.4; k.in = 0; } } }
   }
@@ -261,8 +283,8 @@ const View = (() => {
   const isW = o => (EQ[o.t].sp || o.t) === 'weld';
   function man(a) {
     const p = a.p; if (a.fork) { spr('fk' + (a.load ? 1 : 0) + a.dir + '_s', a.x, a.y, 0, .55); return spr('fk' + (a.load ? 1 : 0) + a.dir, a.x, a.y); }
-    const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe, H = hats[CO.helmOf(p)] || sheets;
-    spr(n, a.x, a.y); if (B.vest && v < 3) spr(n + '_v', a.x, a.y, 0, 1, H); if (P.gog && v < 3) spr(n + '_g', a.x, a.y, 0, 1, H); if (P.helm) spr(n + '_h', a.x, a.y, 0, 1, H);
+    const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' && !Sim.G.brand.vest ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe;
+    spr(n, a.x, a.y); if (B.vest && v < 3) wearOn(n + '_v', a.x, a.y, CO.vestOf(p)); if (P.gog && v < 3) spr(n + '_g', a.x, a.y); if (P.helm) wearOn(n + '_h', a.x, a.y, CO.hatOf(p), 1);
   }
   function belt(o, c) { if (Sim.A.badBelt.has(o.id)) return; if (!Sim.G.open || o._ax === 'x') { if (o._ax === 'x' && Sim.G.today.made > 0) spr('part', c[0], c[1], .82); return; } const f = (t * .35 + o.id * .37) % 1; if (Sim.G.wip[0] + Sim.G.wip[1] < 1) return; for (const k of [0, .5]) { const q = ((f + k) % 1) * 2 - 1; spr('part', c[0] + (o._ax === 'h' ? q : 0), c[1] + (o._ax === 'h' ? 0 : -q), .86); } }
   function badges() {
@@ -278,7 +300,7 @@ const View = (() => {
   function warns() {
     const A = edit.A || Sim.A, G = Sim.G; let n = 0, k = 0; if (!edit.fx) for (const o of G.objs) { if (o.f || o.id === edit.id) continue; if (A.nl.has(o.id)) { box(o, '#FF5A3C', 'rgba(240,60,36,.30)'); if (!n++) tag(o, A.nl.size > 1 ? A.nl.size + ' 台走道沒接到' : '走道沒接到', '#FF8A66'); } else if (A.badBelt.has(o.id)) { box(o, '#FF5A3C', 'rgba(240,60,36,.34)'); if (!k++) tag(o, '這條還沒接上', '#FF8A66'); } }
     if (!edit.fx && !edit.ut) lost(A);
-    for (const l of edit.lb || []) { const p = S(l.x, l.y, l.h || 0); cx.font = '700 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = cx.measureText(l.s).width + 18, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6), Y = Math.max(150, p[1]); cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, Y - 14, w, 28, 8) : cx.rect(X - w / 2, Y - 14, w, 28); cx.fillStyle = 'rgba(14,18,20,.94)'; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = l.c; cx.stroke(); cx.fillStyle = l.c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(l.s, X, Y + .5); }
+    for (const l of edit.lb || []) { const p = S(l.x, l.y, l.h || 0); cx.font = '700 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = cx.measureText(l.s).width + 18, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6), Y = Math.max(W > H ? 74 : 150, p[1]); cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, Y - 14, w, 28, 8) : cx.rect(X - w / 2, Y - 14, w, 28); cx.fillStyle = 'rgba(14,18,20,.94)'; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = l.c; cx.stroke(); cx.fillStyle = l.c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(l.s, X, Y + .5); }
   }
   /* 佈局模式的站別標籤：平常顯示順序，拿起設備時標出上一站和下一站 */
   function tag(o, s, c, solid, up) { const m = Layout.center(o), p = S(m[0], m[1], (hgt(o.t) || .5) + .5 + (up || 0)); cx.font = '700 13px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = Math.max(22, cx.measureText(s).width + 12); cx.beginPath(); cx.roundRect ? cx.roundRect(p[0] - w / 2, p[1] - 11, w, 22, 7) : cx.rect(p[0] - w / 2, p[1] - 11, w, 22); cx.fillStyle = solid ? c : 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.3; cx.strokeStyle = c; cx.stroke(); cx.fillStyle = solid ? '#17120A' : c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, p[0], p[1] + .5); }
@@ -293,5 +315,5 @@ const View = (() => {
   function hit(sx, sy) { for (let i = order.length - 1; i >= 0; i--) { const { o, r } = order[i]; for (let h = 0; h <= hgt(o.t); h += .35) { const p = inv(sx, sy, h); if (p[0] > r[0] - .1 && p[0] < r[2] + .1 && p[1] > r[1] - .1 && p[1] < r[3] + .1) return o; } } const p = inv(sx, sy), x = Math.floor(p[0] / 2), y = Math.floor(p[1] / 2); return Sim.G.objs.find(o => { if ((o.f || 0) !== floor) return 0; const r = Layout.rect(o); return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }); }
   function hitMan(sx, sy) { let b = null, bd = 20; for (const a of agents.values()) { const p = S(a.x, a.y, .9), d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; b = a.p; } } return b; }
   const people = () => [...agents.values()], forks = () => fk.filter(f => !f.used).map(f => { const c = Layout.center(f.o); return [c[0], c[1] - .1, (f.o.r * 2 + 6) * Math.PI / 4]; });
-  return { marks3, ghosts, orbit, get orb() { return orb; }, set orb(v) { orb = v; if (v) floor = 0; }, drops: () => drops, gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, hitJam, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
+  return { settle, chief, call, marks3, ghosts, orbit, get orb() { return orb; }, set orb(v) { orb = v; if (v) floor = 0; }, drops: () => drops, gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, hitJam, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
 })();

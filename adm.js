@@ -18,7 +18,7 @@ const Adm = {
   up: (G, t) => G.objs.some(o => o.t === t && o.f === 8), dn: (G, t) => G.objs.some(o => o.t === t && o.f !== 8),
   start(G) { G.adm = { v: 1, d: [4, 8, 4] }; if (!G.objs.some(o => o.t === 'wc')) G.objs.push(this.obj(G, 'wc', 1)); },
   init(G) {
-    const a = (G.dept || []).find(d => d.id === 'ad'); if (a && !a.r.includes('adm')) a.r.push('adm'); if (G.dept && !G.dept.some(d => d.r.includes('buy'))) { const d = HR.DEPT.find(d => d[0] === 'pu'); G.dept.push({ id: d[0], n: d[1], r: d[2], s: d[3].slice() }); }
+    const a = (G.dept || []).find(d => d.id === 'ad'); if (a && !a.r.includes('adm')) a.r.push('adm'); if (G.dept && !G.dept[0].c && !G.dept.some(d => d.r.includes('buy'))) { const d = HR.DEPT.find(d => d[0] === 'pu'); G.dept.push({ id: d[0], n: d[1], r: d[2], s: d[3].slice() }); }
     for (const r of ['adm', 'buy']) if (!G.cands.some(c => c.role === r)) Sim.reCand(r); if (!G.open && !G.adm) this.start(G);
   },
   /* ---------- 座位 ---------- */

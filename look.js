@@ -6,7 +6,7 @@ const Look = (() => {
   /* 天窗的日光：往太陽方向走，碰到天窗才會亮，途中被機台擋住就沒有 */
   const SUNF = `uniform sampler2D uH;uniform highp sampler2DShadow uSh;uniform vec3 uD,uSc;uniform float uSn;const vec3 SU=vec3(${SUN.join(',')});
   float shd(vec3 p){vec2 q=(p.xy-SU.xy*(p.z/SU.z)-uSc.xy)/uSc.z;if(abs(q.x)>.98||abs(q.y)>.98)return 1.;return texture(uSh,vec3(q*.5+.5,1.-p.z/8.-.004));}
-  float sky(vec3 p){float k=(uD.z-p.z)/SU.z;vec2 q=p.xy+SU.xy*k;if(q.x<0.||q.y<0.||q.x>uD.x||q.y>uD.y)return 0.;return bx(mod(q,6.)-3.,vec2(1.15,.5),.05+k*.012);}
+  float sky(vec3 p){if(uSn>1.5)return 1.;float k=(uD.z-p.z)/SU.z;vec2 q=p.xy+SU.xy*k;if(q.x<0.||q.y<0.||q.x>uD.x||q.y>uD.y)return 0.;return bx(mod(q,6.)-3.,vec2(1.15,.5),.05+k*.012);}
   float sun(vec3 p){if(uSn<.5)return 0.;float l=sky(p);if(l<.01)return 0.;return l*(shd(p)+shd(p+vec3(.03,.01,0.))+shd(p+vec3(-.01,.03,0.))+shd(p+vec3(-.02,-.03,0.)))*.25;}`;
   const FOG = `vec3 fog(vec3 c,vec3 w){float d=length(w-uE);return mix(c,vec3(.60,.65,.67),clamp((d-9.)/110.,0.,.40));}`;
   const v3 = s => '#version 300 es\n' + s.replace(/attribute /g, 'in ').replace(/varying /g, 'out ').replace('void main(){', 'in vec3 aN;out vec3 vN;uniform float uNn;void main(){') ;
@@ -41,12 +41,12 @@ const Look = (() => {
   float s=sun(w+g0*.04)*max(0.,dot(n,SU));{float h=dot(c,vec3(.333));if(uMk>.5)c*=1./(1.+max(0.,h-.62)*.9);c+=c*vec3(1.,.90,.72)*s*(1.05-.6*me)*(1.-.55*smoothstep(.4,.9,h));}
   vec3 r=reflect(v,n);float nv=max(0.,-dot(n,v)),fr=pow(1.-nv,5.);
   if(uHm>.5&&uEv>.5){vec3 al=min(vec3(1.),x.rgb*mix(1.5,2.3,me)+.08);vec3 e=env(w,r,ro);e+=e*smoothstep(.72,1.,dot(e,vec3(.33)))*1.2;vec3 f0=mix(vec3(uMk>.5?.028:.045),al,me);vec3 f=f0+(max(vec3(1.-ro),f0)-f0)*fr;float so=clamp(dot(x.rgb,vec3(.33))*3.2+.25*me,.12,1.);c=c*(1.-me*.05)+e*f*so*mix(1.,.95,me);if(co>.05)c+=env(w,r,.08)*(.04+.96*fr)*co*so;}
-  else{float gl=uMk>.5?.10:.30;if(r.z>.05&&uD.z>4.){vec2 h=w.xy+r.xy*(uD.z-w.z)/r.z;float t=(uD.z-w.z)/r.z;float a=bx(mod(h,6.)-3.,vec2(1.3,.6),.35+t*.05)*smoothstep(40.,8.,t);c+=vec3(1.,.98,.95)*a*(.10+fr)*gl*(1.-wl);c+=vec3(.50,.56,.60)*fr*gl*.45;}else c+=vec3(.30,.34,.36)*fr*gl*.4;}
-  oC=vec4(fog(c*uG*.98,vW),uA);}`;
+  else{float gl=uMk>.5?.10:.30;if(r.z>.05&&uD.z>4.){vec2 h=w.xy+r.xy*(uD.z-w.z)/r.z;float t=(uD.z-w.z)/r.z;float a=bx(mod(h,6.)-3.,vec2(1.3,.6),.35+t*.05)*smoothstep(40.,8.,t);c+=vec3(1.,.98,.95)*a*(.10+fr)*gl*(1.-wl);c+=vec3(.50,.56,.60)*fr*gl*.45;}else if(uSn>1.5){vec3 sk=mix(vec3(.36,.37,.36),mix(vec3(.86,.90,.93),vec3(.42,.60,.84),clamp(r.z*1.3,0.,1.)),smoothstep(-.06,.10,r.z));float k=co>.05?1.:uHm>.5?(1.-ro)*.5:0.;c+=sk*(.05+.95*fr)*k;}else c+=vec3(.30,.34,.36)*fr*gl*.4;}
+  oC=uG<0.?vec4(x.rgb*-uG,1.):vec4(fog(c*uG*.98,vW),uA);}`;
   const FC = src => '#version 300 es\n' + src.replace(/varying /g, 'in ').replace(/texture2D/g, 'texture').replace(/gl_FragColor/g, 'oC').replace('float a=smoothstep(1.,.55,abs(q.x))*smoothstep(1.,.55,abs(q.y));', 'float a=1.-smoothstep(.25,1.,length(q));').replace('precision highp float;', 'precision highp float;out vec4 oC;in vec3 vN;uniform float uNn;');
   /* 地板：磨過的水泥。接縫、輪胎痕、油漬、刮痕，加上模糊的倒影與真實形狀的接地陰影 */
   const FF = `#version 300 es
-  precision highp float;in vec2 vT;in vec3 vW,vN;uniform vec3 uE;uniform sampler2D uK,uRf;uniform vec2 uZ,uPx;out vec4 oC;${NOI}${SUNF}${FOG}
+  precision highp float;in vec2 vT;in vec3 vW,vN;uniform vec3 uE;uniform sampler2D uK,uRf;uniform vec2 uZ,uPx;uniform float uAx;out vec4 oC;${NOI}${SUNF}${FOG}
   float arc(vec2 p,float s){vec2 c=floor(p/s);float a=0.;for(int i=0;i<4;i++){vec2 k=c+vec2(float(i&1),float(i>>1))-vec2(.0);float h=hsh(k+3.1);if(h<.74)continue;vec2 o=(k+vec2(hsh(k+7.),hsh(k+11.)))*s;vec2 e=p-o;float r=1.7+1.5*hsh(k+5.),an=atan(e.y,e.x)+hsh(k)*6.28;float w=abs(length(e)-r);w=min(w,abs(w-.0));float l=smoothstep(.075,.03,w)+smoothstep(.075,.03,abs(length(e)-r-.92))*.8;a=max(a,l*smoothstep(.25,.75,sin(an))*(.5+.5*h));}return a;}
   void main(){vec2 p=vW.xy;float d=length(vW-uE),n1=ns(p*.35),n2=ns(p*1.7+3.),n3=ns(p*7.),n4=ns(p*38.),n5=ns(p*120.);float det=1.-smoothstep(4.,16.,d);
   vec3 c=mix(vec3(.455,.462,.445),vec3(.615,.615,.585),n1*.5+n2*.32+n3*.18);c*=1.+(n4-.5)*.12*(1.-smoothstep(8.,30.,d))+(n5-.5)*.18*det;
@@ -55,7 +55,7 @@ const Look = (() => {
   /* 裂縫 */
   float cr=smoothstep(.012,.0,abs(ns(p*.33+vec2(ns(p*2.6),ns(p*2.6+9.))*.22+vec2(n3,n4)*.02)-.5))*smoothstep(.56,.70,ns(p*.17+9.));c*=1.-.36*cr*clamp(9./d,0.,1.);
   vec2 j=abs(fract(p/6.+.5)-.5)*6.;float w=.010+d*.0007,jm=min(j.x,j.y);c*=1.-.72*smoothstep(w,0.,jm)*clamp(10./d,0.,1.);c*=1.-.22*smoothstep(.25,0.,jm+.1*(n3-.5));c*=1.-.35*smoothstep(.035,.012,jm+.03*(n4-.5))*smoothstep(.5,.7,n3)*det;
-  vec4 k=texture(uK,p/uZ);vec2 cs=floor(p/2.),f=p-cs*2.;vec4 kc=texture(uK,(cs+.5)*2./uZ);float inA=step(.25,kc.a);c=mix(c,c*vec3(.80,.94,.87),inA*.6*(.55+.45*smoothstep(.3,.6,n2*.6+n3*.4)));
+  vec4 k=vec4(0.),kc=k;vec2 cs=floor(p/2.),f=p-cs*2.;if(uAx<.5){k=texture(uK,p/uZ);kc=texture(uK,(cs+.5)*2./uZ);}float inA=step(.25,kc.a);c=mix(c,c*vec3(.80,.94,.87),inA*.6*(.55+.45*smoothstep(.3,.6,n2*.6+n3*.4)));
   /* 走道磨亮、輪胎印 */
   float tk=ns(vec2(p.x*24.,p.y*24.)),tx=smoothstep(.15,.04,abs(abs(f.x-1.+.10*(n1-.5))-.46)),ty=smoothstep(.15,.04,abs(abs(f.y-1.+.10*(n1-.5))-.46));float vx=max(kc.b,kc.a>.75?0.:1.);float lx=step(kc.r+kc.g,.5),ly=step(kc.b,.5)*step(.75,kc.a);float tr=(tx*ly*(1.-lx*.6)+ty*lx*(1.-ly*.6))*(.25+.75*smoothstep(.30,.65,ns(p*.9+2.)))*(.65+.35*tk);c*=1.-inA*tr*.46;
   float sk=arc(p,4.2)*(.45+.55*n3)*(.6+.4*tk);c*=1.-sk*.42;
@@ -63,10 +63,10 @@ const Look = (() => {
   float st=smoothstep(.58,.92,ns(p*.8+20.)*.72+n3*.3+n4*.08);c*=mix(vec3(1.),vec3(.76,.72,.66),st);
   float oil=0.;{vec2 oc=floor(p/2.6);for(int i=0;i<4;i++){vec2 q=oc+vec2(float(i&1),float(i>>1));float h=hsh(q+31.);if(h<.80)continue;vec2 o=p-(q+vec2(hsh(q+1.),hsh(q+2.))*.8)*2.6+vec2(.65);float r=.07+.34*hsh(q+6.)*hsh(q+8.);oil=max(oil,smoothstep(r,r*.25,length(o*vec2(1.,.6+.8*h))+(n3-.5)*.13+(n4-.5)*.03)*(.5+.5*h));}}c*=mix(vec3(1.),vec3(.40,.36,.31),oil);
   float sp=smoothstep(.80,.90,ns(p*31.+40.)*.8+n5*.2)*smoothstep(.45,.8,ns(p*1.1+60.));c*=1.-.28*sp*det;float ss=smoothstep(.84,.92,ns(vec2(dot(p,vec2(.9,.43))*1.6,dot(p,vec2(-.43,.9))*70.)))*smoothstep(.4,.7,n2);c*=1.+.13*ss*det;
-  float bd=min(min(p.x,uZ.x-p.x),min(p.y,uZ.y-p.y));c*=mix(vec3(.70,.66,.59),vec3(1.),smoothstep(.0,.8,bd+.35*(n2-.5)));
+  float bd=uAx>.5?2.:min(min(p.x,uZ.x-p.x),min(p.y,uZ.y-p.y));c*=mix(vec3(.70,.66,.59),vec3(1.),smoothstep(.0,.8,bd+.35*(n2-.5)));
   float ed=0.,ew=.08;if(kc.r>.5&&f.x<ew+.05&&f.x>.05)ed=1.;if(kc.g>.5&&f.x>1.95-ew&&f.x<1.95)ed=1.;if(kc.b>.5&&f.y<ew+.05&&f.y>.05)ed=1.;if(kc.a<.75&&kc.a>.25&&f.y>1.95-ew&&f.y<1.95)ed=1.;float wr=smoothstep(.40,.56,n3*.5+n4*.35+n2*.2)*(1.-.75*sk)*(1.-.5*oil);float la=step(.33,kc.a)*step(kc.a,.42)+step(.83,kc.a)*step(kc.a,.93),za=step(.25,kc.a)*step(kc.a,.33)+step(.74,kc.a)*step(kc.a,.83),yr=max(step(kc.b,.5),step(.74,kc.a));float zs=yr>.5?step(.5,fract(f.x*1.25))*step(.12,f.y)*step(f.y,1.88):step(.5,fract(f.y*1.25))*step(.12,f.x)*step(f.x,1.88);float an_=inA*(1.-la)*(1.-za);vec3 yl=mix(vec3(.78,.55,.10),vec3(.80,.82,.80),an_)*(.70+.35*n2)*(.9+.2*n4);c=mix(c,vec3(.07,.27,.52)*(.70+.5*n2),an_*mix(.30,.62,wr));c=mix(c,vec3(.74,.52,.09)*(.70+.5*n2),(la+za)*mix(.22,.52,wr));c=mix(c,vec3(.82,.84,.82)*(.75+.3*n2),za*zs*mix(.3,.95,wr));c=mix(c,yl*(1.-.3*st),ed*mix(.18,.95,wr));
   /* 接地：貼著地的底部最黑，往外淡掉 */
-  float a=0.,b=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5);a+=textureLod(uH,(p+o*.35)/uZ,1.5+float(i&1)).g;b+=textureLod(uH,(p+o*.10)/uZ,.6).b*.6+textureLod(uH,(p+o*.26)/uZ,2.2).b*.4;}a*=.25;b*=.25;float a2=textureLod(uH,p/uZ,4.5).g;float cn=1.-(1.-.55*smoothstep(0.,.8,a))*(1.-.20*a2)*(1.-.88*smoothstep(.02,.62,b));c*=1.-cn;
+  float a=0.,b=0.;if(uAx<.5)for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5);a+=textureLod(uH,(p+o*.35)/uZ,1.5+float(i&1)).g;b+=textureLod(uH,(p+o*.10)/uZ,.6).b*.6+textureLod(uH,(p+o*.26)/uZ,2.2).b*.4;}a*=.25;b*=.25;float a2=uAx>.5?0.:textureLod(uH,p/uZ,4.5).g;float cn=1.-(1.-.55*smoothstep(0.,.8,a))*(1.-.20*a2)*(1.-.88*smoothstep(.02,.62,b));c*=1.-cn;
   float s=sun(vec3(p,.012));c+=c*vec3(1.,.87,.63)*s*1.15*(1.-.7*smoothstep(.1,.7,b));
   vec3 v=normalize(vW-uE);float fr=.035+.60*pow(1.-abs(v.z),4.5);float ro=clamp(.58+.40*n2-.20*n1+st*.25-oil*.55-inA*tr*.15,.10,1.);vec2 sc=gl_FragCoord.xy*uPx;vec3 rf=vec3(0.);float ws=0.;for(int i=0;i<7;i++){float t=float(i)-3.;vec2 o=vec2((hsh(p*91.+t)-.5)*.010,t*.011)*ro*(1.+n4*.6);float q=exp(-t*t*.18);rf+=textureLod(uRf,sc+o+(vec2(n4,n3)-.5)*.006,1.2+ro*1.6).rgb*q;ws+=q;}rf/=ws;float lm=dot(rf,vec3(.33));rf+=rf*smoothstep(.75,1.,lm)*.8;
   c=mix(c,rf*(1.-.7*cn),clamp(fr*(1.35-.65*ro)+.05+.12*oil,0.,.65)*(1.-ed*.5));oC=vec4(fog(c*.98,vW),1.);}`;
@@ -80,7 +80,7 @@ const Look = (() => {
   /* 空氣裡的光：沿著視線一段一段看有沒有被天窗照到 */
   const VOL = `#version 300 es
   precision highp float;in vec2 t;out vec4 o;uniform sampler2D uZt;uniform vec4 uP;uniform vec3 uE,uF,uRi,uUp;uniform float uTm;${NOI}${SUNF}
-  void main(){float z=textureLod(uZt,t,0.).r*2.-1.;z=uP.w/(uP.z-z);vec2 q=(t*2.-1.)*uP.xy;vec3 r=uF+uRi*q.x+uUp*q.y;float L=min(z,30.),l=length(r);float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));float s=0.,m=0.;const int N=30;float pr=0.;for(int i=0;i<N;i++){float k=(float(i)+j)/float(N);k=k*sqrt(k);float a=k*L,dt=(a-pr)*l;pr=a;vec3 p=uE+r*a;if(p.z>7.15||p.z<0.)continue;float du=.55+.9*ns(p.xy*.8+vec2(p.z*.9+uTm*.05,uTm*.03));float y=sky(p);if(y>.01)s+=y*shd(p)*dt*du*exp(-a*.055);vec2 g=mod(p.xy,6.)-3.;float h=5.35-p.z;if(h>0.)m+=smoothstep(1.,.15,length(g)/(.25+h*.5))/(1.+h*h*1.4)*dt*exp(-a*.05);}
+  void main(){float z=textureLod(uZt,t,0.).r*2.-1.;z=uP.w/(uP.z-z);vec2 q=(t*2.-1.)*uP.xy;vec3 r=uF+uRi*q.x+uUp*q.y;float L=min(z,30.),l=length(r);float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));float s=0.,m=0.;const int N=30;float pr=0.;for(int i=0;i<N;i++){float k=(float(i)+j)/float(N);k=k*sqrt(k);float a=k*L,dt=(a-pr)*l;pr=a;vec3 p=uE+r*a;if(p.z>uD.z-.05||p.z<0.)continue;float du=.55+.9*ns(p.xy*.8+vec2(p.z*.9+uTm*.05,uTm*.03));float y=sky(p);if(y>.01)s+=y*shd(p)*dt*du*exp(-a*.055);vec2 g=mod(p.xy,6.)-3.;float h=uD.z-1.85-p.z;if(h>0.)m+=smoothstep(1.,.15,length(g)/(.25+h*.5))/(1.+h*h*1.4)*dt*exp(-a*.05);}
   float mu=dot(normalize(r),SU),ph=.75+.55*mu*mu;o=vec4(vec3(1.,.93,.80)*s*ph*.22+vec3(1.,.95,.86)*m*.012,1.);}`;
   const DST = [`#version 300 es
   precision highp float;uniform mat4 uV;uniform vec3 uE;uniform float uTm,uPz;out float a;${NOI}${SUNF}

@@ -11,7 +11,7 @@ const IND = {
     help: ['conv', 'aisle', 'fork'], flow: '下料、CNC 加工、焊接、檢驗、包裝', make: '鋁材照著 1 到 7 的順序，一站一站做成支架。', noise: '檢驗台離 CNC 遠一點，比較不會漏檢。', big: 'CNC', sup: 'metal'
   },
   foam: {
-    stg: 0, ms: 1, qs: 1, truck: 600, n: '免洗餐具', risk: '丁烷易燃、回收料比例、原油價格', prod: '泡沫餐盒', unit: '箱', raw: '塑膠粒子', part: '餐盒', key: 'weld', kn: '成型機', tool: '模具', chg: '保養模具', price: 236, mat: 104, packc: 5, rawUp: '塑膠粒子漲價', st: ['片材押出', '片材晾曬', '餐盒成型', '外觀檢驗', '裝箱'], sn: ['片材', '晾曬', '成型', '檢驗', '裝箱'], causes: ['原料與片材', '晾曬', '成型', '', '人員與裝箱'],
+    t0: 3450, tkk: 1.7, cap2: { saw: 1850, qc: 870, pack: 1850 }, crew: { saw: 1, weld: 3, qc: 1, pack: 2 }, stg: 0, ms: 1, qs: 1, truck: 600, n: '免洗餐具', risk: '丁烷易燃、回收料比例、原油價格', prod: '泡沫餐盒', unit: '箱', raw: '塑膠粒子', part: '餐盒', key: 'weld', kn: '成型機', tool: '模具', chg: '保養模具', price: 236, mat: 104, packc: 5, rawUp: '塑膠粒子漲價', st: ['片材押出', '片材晾曬', '餐盒成型', '外觀檢驗', '裝箱'], sn: ['片材', '晾曬', '成型', '檢驗', '裝箱'], causes: ['原料與片材', '晾曬', '成型', '', '人員與裝箱'],
     help: ['crush', 'silo', 'pell', 'imm', 'conv', 'aisle', 'fork'], flow: '片材押出、片材晾曬、餐盒成型、外觀檢驗、裝箱', make: '塑膠粒子加丁烷發泡成片材，晾曬後加熱成型，再檢驗裝箱。', noise: '檢驗台離成型機遠一點，比較不會漏檢。', big: '成型機', sup: 'foam',
     eq: {
       saw: { n: '片材機', w: 2, h: 8, price: 480e4, cap: 1280, ops: [[1.75, 5.2], [1.75, -3.4]], kw: 95, mv: 120000, d: '塑膠粒子熔化、加丁烷發泡，拉成泡沫片材捲', sp: 'sheet' },
@@ -22,7 +22,7 @@ const IND = {
       rack: { n: '粒子料架', d: '放塑膠粒子，每座 3,000 箱份', sp: 'bag' },
       gas: { n: '丁烷區', out: 1, w: 2, h: 2, price: 0, mv: 90000, kw: 1, d: '發泡用的丁烷鋼瓶。易燃，要通風、離熱源遠', sp: 'gas1' },
       crush: { n: '破碎機', w: 2, h: 2, price: 22e4, mv: 12000, kw: 15, ops: [[1.35, .1]], d: '把成型剩下的邊料和不良品打碎', sp: 'crush1' },
-      silo: { n: '廢料料倉', w: 2, h: 2, price: 12e4, mv: 15000, d: '存放破碎後的廢料，等造粒機來用', sp: 'silo' },
+      silo: { n: '料斗', w: 2, h: 2, price: 12e4, mv: 15000, d: '存放破碎後的碎料。前面接破碎機，後面接造粒機', sp: 'silo' },
       pell: { n: '造粒機', w: 1, h: 5, price: 88e4, mv: 40000, kw: 45, ops: [[1.0, 1.2]], d: '把碎料熔化、拉條、切成粒子，摻回原料', sp: 'pell1' },
       imm: { n: '注塑機', w: 2, h: 4, price: 210e4, mv: 60000, kw: 32, d: '自動做杯子、叉子、湯匙、蓋子並自動包裝，人只要裝箱', sp: 'inj' }
     },
@@ -52,21 +52,26 @@ const INJ = [
   { n: '塑膠杯', price: 510, mat: 300, cap: 42, dem: 60, e: 'cup' }, { n: '叉子', price: 430, mat: 235, cap: 40, dem: 38 }, { n: '湯匙', price: 430, mat: 238, cap: 40, dem: 48 }, { n: '杯蓋', price: 395, mat: 205, cap: 44, dem: 55 }
 ];
 /* 建議佈局的設備總價，用來推算需要多少資金 */
-const utilCost = z => { const u = Util.sup(z); return u.n * (EQ.panel.price + (u.hasA ? EQ.comp.price : 0) + (u.hasW ? EQ.tower.price : 0)) + ({ s: 34, m: 80, l: 210 }[z] * (UTC.e + UTC.a + (u.hasW ? UTC.w : 0)) + { s: 14, m: 34, l: 85 }[z] * LAMPC) * W.ms; };
+const utilCost = z => { const u = Util.sup(z); return u.n * (EQ.panel.price + (u.hasA ? EQ.comp.price : 0) + (u.hasW ? EQ.tower.price : 0)) + ({ s: 34, m: 80, l: 210, xl: 420 }[z] * (UTC.e + UTC.a + (u.hasW ? UTC.w : 0)) + { s: 14, m: 34, l: 85, xl: 170 }[z] * LAMPC) * W.ms; };
 const presetCost = (k, z) => Layout.auto(z).reduce((s, o) => s + EQ[o.t].price, 0) + utilCost(z) + (k === 'foam' ? Yard.cost({ site: z, yard: Yard.plan(k, z) }) : 0);
 let FLOW = ['rack', 'saw', 'cnc', 'weld', 'qc', 'pack', 'store'], HELP = IND.metal.help, GUIDE0 = null, CAUSEB = null;
 const IW = () => W; /* 目前的產業；畫面程式裡的 W 是寬度，要用這個 */
-function setInd(k) {
-  const I = IND[k] || IND.metal; if (W === I) return I; W = I; I.k = k;
+/* v：1 是 2026 年底以前開的工廠（人少、產量小），2 是照真實人數和面積重新算過的工廠 */
+const TGT1 = { s: 640, m: 1250, l: 2400, xl: 4200 }, tgtOf = z => q$(W.v < 2 || W.ms > 1 ? TGT1[z] : (W.t0 || 1500) * SZK[z]);
+/* 人數照真實的一班人數算以後，材料佔售價的比例要跟著調，淨利才會落在合理的範圍 */
+const MK = { metal: .86, mold: .8, drink: .92, plastic: .96, brake: .96, foam: .98, bike: .94, car: .94, scooter: .96, fridge: .96, pcb: .98 };
+function setInd(k, v = 2) {
+  const I = IND[k] || IND.metal; if (W === I && I.v === v) return I; W = I; I.k = k; I.v = v; I.o0 = I.o0 || { mat: I.mat, truck: I.truck };
   for (const t in EQ) if (!EQ0[t]) delete EQ[t]; for (const t in EQ0) { for (const q in EQ[t]) delete EQ[t][q]; Object.assign(EQ[t], JSON.parse(JSON.stringify(EQ0[t]))); }
   for (const t in I.eq || {}) EQ[t] = Object.assign(EQ[t] || {}, JSON.parse(JSON.stringify(I.eq[t])));
+  I.mat = I.o0.mat * (v > 1 ? MK[k] || 1 : 1); I.truck = I.o0.truck; if (v > 1 && I.ms === 1) {  I.truck = Math.round(I.truck * (I.tkk || 1)); const cw = I.crew || { cnc: 2, weld: 2 }; for (const t in cw) { const e = EQ[t], p = e.ops[e.ops.length - 1], b = (I.body || {})[t]; for (let i = 0; i < cw[t]; i++) { const y = -e.h + 1 + (e.h * 2 - 2) * (i + .5) / cw[t]; e.ops.push([-Math.max(e.w * .72, p ? Math.abs(p[0]) : 0), +y.toFixed(2)]); } } const dn = (I.t0 || 1500) / 640; EQ.rack.store *= dn; EQ.store.fg *= dn; for (const t in I.cap2 || {}) EQ[t].cap = I.cap2[t]; }
   if (I.stg) for (const t in EQ) for (const q of ['price', 'mv']) if (EQ[t][q]) EQ[t][q] *= I.ms;
   (I.swap ? ['saw', 'cnc', 'weld', 'pack', 'qc'] : STQ).forEach((t, i) => { STAGES[i].eq = t; EQ[t].st = i; }); FLOW = ['rack', ...STAGES.map(s => s.eq), 'store'];
   for (const r in ROLES0) ROLES[r].w = ROLES0[r].w * I.ms;
-  for (const z in SITES0) { Object.assign(SITES[z], SITES0[z]); if (I.stg || I.own) { const c = SITES[z], p = presetCost(k, z); c.rent = SITES0[z].rent * I.ms * (I.stg > 2 ? .8 : 1); c.ping = SITES0[z].ping * [1, 1, 5, 25, 30][I.stg]; c.own = Math.ceil((p * .42 + 2.3 * 21 * I.price * q$({ s: 640, m: 1250, l: 2400 }[z]) * .8) / 1e6) * 1e6; c.loan = Math.ceil(p * .62 / 1e6) * 1e6; } else SITES[z].own += Math.ceil(utilCost(z) * .8 / 1e5) * 1e5; }
+  for (const z in SITES0) { Object.assign(SITES[z], SITES0[z]); LOT[z] = LOT0[z]; if (I.stg || I.own || v > 1) { const c = SITES[z], p = presetCost(k, z); c.rent = SITES0[z].rent * I.ms * (I.stg > 2 ? .8 : 1); c.ping = SITES0[z].ping * 1; c.own = Math.ceil((p * .42 + 2.8 * 21 * I.price * tgtOf(z) * .8) / 1e6) * 1e6; c.loan = Math.ceil(p * .62 / 1e6) * 1e6; } else SITES[z].own += Math.ceil(utilCost(z) * .8 / 1e5) * 1e5; }
   I.st.forEach((n, i) => STAGES[i].n = n); BASE_PRICE = I.price; MAT = I.mat; PACKC = I.packc; CLIENTS.splice(0, 99, ...(I.clients || CLIENTS0)); for (const c of CLIENTS) if (c.at && !Object.getOwnPropertyDescriptor(c, 'km')) Object.defineProperty(c, 'km', { get() { return TW.km(Sim.G && Sim.G.county, this.at); }, enumerable: false });
   HELP = I.help.filter(t => t !== 'brk' && t !== 'cant').flatMap(t => t === 'aisle' ? ['aisle', 'lane'] : [t]);
   if (typeof CAUSES !== 'undefined') { CAUSEB = CAUSEB || { ...CAUSE }; Object.assign(CAUSE, CAUSEB, CAUSES[k] || {}); }
   if (typeof GUIDE !== 'undefined') { GUIDE0 = GUIDE0 || { ...GUIDE }; for (const t in GUIDE) delete GUIDE[t]; Object.assign(GUIDE, GUIDE0, I.guide || {}); } return I;
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { IND, INJ, setInd, m$, q$, niceQ, fq, SITES0 }); Object.defineProperty(globalThis, 'FLOW', { get: () => FLOW }); void ({}); Object.defineProperty(globalThis, 'W', { get: () => W }); Object.defineProperty(globalThis, 'HELP', { get: () => HELP }); }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { IND, INJ, setInd, tgtOf, TGT1, m$, q$, niceQ, fq, SITES0 }); Object.defineProperty(globalThis, 'FLOW', { get: () => FLOW }); void ({}); Object.defineProperty(globalThis, 'W', { get: () => W }); Object.defineProperty(globalThis, 'HELP', { get: () => HELP }); }

@@ -69,7 +69,7 @@ const Wel = {
   med() { return this.cnt('clinic') && this.staff('nurse').some(Sim.here) ? 2 : this.G.set.med; },
   aidOk() { const G = this.G; for (let k = 0; k < G.set.shift; k++) { const l = G.staff.filter(p => Math.min(p.sh || 0, G.set.shift - 1) === k); if (l.length && l.filter(p => p.aid).length < Math.max(1, Math.floor(l.length * W.ms / 50))) return false; } return true; },
   hurtK() { return [1.15, 1, this.staff('nurse').some(p => p.rk && Sim.here(p)) ? .72 : .8][this.med()] * (this.cnt('clinic') ? .85 : 1) * (this.aidOk() ? 1 : 1.2); },
-  hot() { const G = this.G; return DIFFS[G.diff].heat && G.mo > 4 && G.mo < 9 ? Math.max(0, 1 - this.cnt('fan') / { s: 2, m: 4, l: 8 }[G.site] * .7 - (this.cnt('water') ? .3 : 0)) : 0; },
+  hot() { const G = this.G; return DIFFS[G.diff].heat && G.mo > 4 && G.mo < 9 ? Math.max(0, 1 - this.cnt('fan') / Math.max(2, Math.round(SITES[G.site].w * SITES[G.site].h * 4 / 700)) * .7 - (this.cnt('water') ? .3 : 0)) : 0; },
   parts() {
     const G = this.G, l = [], n = Math.max(1, G.staff.length); const add = (k, v) => Math.abs(v) >= .5 && l.push([k, v]); let d = 0, f = 0;
     f += Yard.F.mood; for (const t in MOOD) { const c = this.cnt(t), v = c ? MOOD[t] * (1 + (c > 1 ? .5 : 0) + Math.min(3, Math.max(0, c - 2)) * .2) : 0; DECO.includes(t) ? d += v : f += v; }
@@ -84,11 +84,11 @@ const Wel = {
     const im = this.cnt('imm'); if (im) by.imm = [im, Math.ceil(im / 3)]; let on = 0; const at = {}; for (const p of G.staff) if (p.at) { const o = G.objs.find(o => o.id === p.at); if (o) at[o.t] = (at[o.t] || 0) + 1; }
     const posts = Object.keys(by).map(t => { on += by[t][1]; return { n: EQ[t].n, c: by[t][0], need: by[t][1] * S, at: at[t] || 0, per: by[t][1] }; });
     const op = have('op', p => (p.rk || 0) < 2), T = Sim.trans(), bn = Math.min(...Sim.caps(1)), lg = have('logi'), fk = this.cnt('fork'), mc = G.objs.filter(Sim.isM).length;
-    let ln = 0, c = 0; while (c / Math.max(.05, T.per) < bn && ln < 40) { c += q$(400) * .92 * (ln < fk ? 2.2 : 1); ln++; }
+    let ln = Math.max(1, Math.ceil(bn * Math.max(.05, T.per) / q$(400) / .92 - .15)); ln = Math.min(160, ln);
     L.push({ r: 'op', need: on * S, have: op, posts, why: '每台機器要有人操作，' + (S > 1 ? S + ' 個班都要排滿' : '一班') });
     L.push({ r: 'qa', need: qs * S, have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
     L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.max(1, ln) * S, have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
-    L.push({ r: 'sales', need: Math.max({ s: 1, m: 2, l: 3 }[G.site], S), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
+    L.push({ r: 'sales', need: Math.max(Sim.salesN(), S), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
     L.push({ r: 'clean', need: Ops.need(), have: have('clean'), why: `地面現在 ${Math.round(G.cl ? G.cl.v : 80)} 分。人不夠會慢慢變髒，比較容易滑倒` }); if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
   },
   /* ---------- 面試 ---------- */
@@ -139,7 +139,7 @@ const SUGS = {
   proof: { t: '加一個防呆治具', x: '有人把工件放反，做完才發現。加兩根定位銷，放反就裝不進去。', r: ['op', 'qa'], ok: G => G.imp.q < .3, c: () => 26000, f: G => { G.imp.q += .15; return '放錯、漏做的不良少一成半'; }, e: '放錯、漏做的不良，大約少一成半', p: 1.3 },
   cart: { t: '換好推的推車', x: '現在的推車輪子卡卡的，一趟要兩個人推。', r: ['logi'], ok: G => G.imp.tr < .2, c: () => 32000, f: G => { G.imp.tr += .1; return '倉管每天可以多搬一成'; }, e: '倉管每天可以多搬一成', p: 1.3 },
   label: { t: '貨架貼清楚的標籤', x: '新人常常拿錯箱子，貼上顏色和編號就不會。', r: ['logi', 'op'], ok: G => G.imp.tr < .25, c: () => 6000, f: G => { G.imp.tr += .05; return '找貨變快，搬運多半成'; }, e: '找貨變快，搬運量約多 5%' },
-  led: { t: '燈換成省電的 LED', x: '現在的燈又暗又耗電，檢驗看不清楚。', r: ['qa', 'tech'], ok: G => !G.imp.led, c: G => ({ s: 9e4, m: 18e4, l: 38e4 })[G.site], f: G => { G.imp.led = 1; G.imp.e += .06; G.imp.q += .05; return '電費少 6%，檢驗也看得更清楚'; }, e: '電費少約 6%，大約一年多回本' },
+  led: { t: '燈換成省電的 LED', x: '現在的燈又暗又耗電，檢驗看不清楚。', r: ['qa', 'tech'], ok: G => !G.imp.led, c: G => SITES[G.site].w * SITES[G.site].h * 330, f: G => { G.imp.led = 1; G.imp.e += .06; G.imp.q += .05; return '電費少 6%，檢驗也看得更清楚'; }, e: '電費少約 6%，大約一年多回本' },
   leak: { t: '修好漏氣的氣管', x: '晚上停工都聽得到嘶嘶聲，空壓機一直在跑。', r: ['tech', 'op'], ok: G => !G.imp.leak, c: () => 22000, f: G => { G.imp.leak = 1; G.imp.e += .05; return '空壓機不用一直跑，電費少 5%'; }, e: '電費少約 5%', p: 1.2 },
   vend: { t: '想要販賣機', x: '最近的便利商店走路要十分鐘，加班的時候特別不方便。', ok: () => !Wel.cnt('vend') && !Wel.cnt('snack'), c: pay_, f: () => '答應了。到「佈局」買一台放在休息室旁邊', go: 'edit', e: '要自己到佈局購買，投幣收入會進零用金' },
   meal: { t: '想要員工食堂', x: '午休出去買飯要排隊，回來只剩十分鐘能休息。', ok: G => !Wel.cnt('cant') && G.staff.length > 14, c: pay_, f: () => '答應了。到「佈局」設置食堂', go: 'edit', e: '食堂 95 萬，每人每餐補貼 65 元' },
