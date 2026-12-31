@@ -7,7 +7,7 @@ const View = (() => {
   const HGT = { cnc: 2.6, saw: 1.8, weld: 1.9, qc: 1.7, pack: 1.6, rack: 3.6, brk: 1.2, cant: 1.2, conv: .9, store: 1.2, fork: 1.3, office: 1.2, clinic: 1.2, kitchen: 1.2, shop: 1.2, vend: 1.9, snack: 1.9, water: 1.3, fan: 1.8, pot: 1.4, sofa: .9, fish: 1.4, board: 1.8, panel: 2.1, comp: 1.7, tower: 1.7 };
   const body = t => W.body && W.body[t] || BODY[t], lamp = t => W.eq ? W.lamp[t] : LAMP[t], hgt = t => W.hgt && W.hgt[t] || HGT[t];
   const IMMP = [[1.55, 2.9]];
-  let floor = 0, cv, cx, W, H, dpr, z = 24, ox = 0, oy = 0, sheets = [], plates = {}, order = [], agents = new Map(), trucks = [], t = 0, sparks = 0, flow = false, edit = null, grade = null, fk = [];
+  let floor = 0, cv, cx, W, H, dpr, z = 24, ox = 0, oy = 0, sheets = [], order = [], agents = new Map(), trucks = [], t = 0, sparks = 0, flow = false, edit = null, grade = null, fk = [];
   const S = (x, y, h = 0) => [ox + (x * RX[0] + y * RX[1]) * z, oy - (x * UP[0] + y * UP[1] + h * UP[2]) * z];
   const inv = (sx, sy, h = 0) => { const a = (sx - ox) / z, b = -(sy - oy) / z - h * UP[2], D = RX[0] * UP[1] - RX[1] * UP[0]; return [(a * UP[1] - RX[1] * b) / D, (RX[0] * b - a * UP[0]) / D]; };
   const depth = (x, y) => x * .5736 - y * .8192;
@@ -18,7 +18,7 @@ const View = (() => {
   function spriteTo(g, n, p, zz, al = 1) { const a = ATLAS[n]; if (!a || !sheets[a[0]]) return; const k = zz / PPM / a[7]; if (al !== 1) g.globalAlpha = al; g.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], p[0] - a[5] * k, p[1] - a[6] * k, a[3] * k, a[4] * k); if (al !== 1) g.globalAlpha = 1; }
   async function load(site, prog) {
     const get = (src, k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { prog && prog(k); ok(i); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    const l = [need(indSprites())]; for (let i = 0; i < ATLAS_N; i++) if (!sheets[i]) l.push(get(`img/a${i}.webp`, 'a').then(m => { sheets[i] = m; if (i >= ATLAS_P) raws[i] = m; })); for (let i = ATLAS_P; i < ATLAS_N; i++) if (!masks[i]) l.push(get(`img/m${i}.webp`, 'm').then(m => masks[i] = m)); if (site && !plates[site]) l.push(get(`img/plate_${site}.webp`, 'p').then(m => plates[site] = m)); await Promise.all(l); wear();
+    const l = [need(indSprites())]; for (let i = 0; i < ATLAS_N; i++) if (!sheets[i]) l.push(get(`img/a${i}.webp`, 'a').then(m => { sheets[i] = m; if (i >= ATLAS_P) raws[i] = m; })); for (let i = ATLAS_P; i < ATLAS_N; i++) if (!masks[i]) l.push(get(`img/m${i}.webp`, 'm').then(m => masks[i] = m)); l.push(Slice.load(['plate_0', 'dockin_0', 'tree_0'])); await Promise.all(l); wear();
   }
   function init(c) { cv = c; cx = c.getContext('2d'); size(); addEventListener('resize', size); }
   function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; grade = null; }
@@ -26,7 +26,7 @@ const View = (() => {
   function home(site, full, bottom = 250) {
     const G = dim(site), w = G.w * 2, h = G.h * 2; const pw = (w * RX[0] + h * RX[1]), ph = (w * .3838 + h * .5481); const Hh = H - bottom - 130;
     z = full ? Math.min(W * .97 / pw, Hh / ph) : Math.max(Math.min(W * 1.9 / pw, 26), W * .97 / pw); if (W > 700) z = Math.min(34, Math.max(z, Math.min(W * .8 / pw, (H - 150) / ph)));
-    const os = !full && Sim.G && Sim.G.objs ? Sim.G.objs.filter(o => o.t !== 'dock' && !o.f === !floor && EQ[o.t] && EQ[o.t].cap) : [];
+    const os = !full && Sim.G && Sim.G.objs ? Sim.G.objs.filter(o => o.t !== 'dock' && (o.f || 0) === floor && EQ[o.t] && EQ[o.t].cap) : [];
     if (os.length > 3) { const X = os.map(o => { const e = EQ[o.t], r = o.r % 2; return [o.x * 2 + (r ? e.h : e.w), o.y * 2 + (r ? e.w : e.h)]; }), m = i => { const v = X.map(p => p[i]); return [Math.min(...v), Math.max(...v)]; }, a = m(0), b = m(1); return look((a[0] + a[1]) / 2, (b[0] + b[1]) / 2, 130 + Hh / 2); }
     look(w * .5, h * (full ? .5 : .42), 130 + Hh / 2);
   }
@@ -61,6 +61,13 @@ const View = (() => {
   function sign() {
     const G = Sim.G, D = SITES[G.site], b = G.brand, x = D.w - 4.4, y = D.h * 2, p = S(x, y, 3.05), k = z / 100; cx.save(); cx.transform(RX[0] * k, -UP[0] * k, 0, UP[2] * k, p[0], p[1]);
     cx.font = '700 86px "Noto Sans TC",sans-serif'; const w = Math.min(720, cx.measureText(b.n).width), T = 150 + w + 60; cx.translate((880 - T) / 2, 0); cx.fillStyle = 'rgba(16,21,24,.95)'; cx.fillRect(0, 0, T, 150); cx.fillStyle = b.c1; cx.fillRect(0, 144, T, 6); cx.save(); cx.translate(22, 14); cx.scale(1.2, 1.2); CO.draw(cx, b); cx.restore(); cx.fillStyle = '#F2F2EC'; cx.font = '700 86px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 165, 76, 720); cx.restore();
+  }
+  /* 往戶外晾片區的開口 */
+  function opening(D, lb) {
+    const s = Sim.A && Sim.A.side; if (!s) return; const x = s.x * 2, y = s.y * 2, e = x < 1 ? 0 : x > D.w * 2 - 3 ? 1 : 2; const c = e === 0 ? [0, y + 1] : e === 1 ? [D.w * 2, y + 1] : [x + 1, D.h * 2];
+    if (!lb) { const w = 1.5, P = e === 2 ? [[c[0] - w, c[1], 0], [c[0] + w, c[1], 0], [c[0] + w, c[1], 3.4], [c[0] - w, c[1], 3.4]] : [[c[0], c[1] - w, 0], [c[0], c[1] + w, 0], [c[0], c[1] + w, 3.4], [c[0], c[1] - w, 3.4]]; const F = (a, f) => { cx.beginPath(); a.forEach((q, i) => i ? cx.lineTo(...S(...q)) : cx.moveTo(...S(...q))); cx.closePath(); cx.fillStyle = f; cx.fill(); };
+      if (e !== 1) { F(P, '#c9d6d6'); const m = P.map(q => [...q]); m[2][2] = m[3][2] = 1.1; F(m, '#8d938c'); cx.strokeStyle = '#D69E28'; cx.lineWidth = Math.max(1.5, z * .12); cx.beginPath(); [P[0], P[3], P[2], P[1]].forEach((q, i) => i ? cx.lineTo(...S(...q)) : cx.moveTo(...S(...q))); cx.stroke(); } quad(e === 2 ? c[0] - w : e ? c[0] - .9 : c[0], e === 2 ? c[1] - .9 : c[1] - w, e === 2 ? c[0] + w : e ? c[0] : c[0] + .9, e === 2 ? c[1] : c[1] + w, 'rgba(214,158,40,.4)'); return; }
+    const p = S(c[0], c[1], e === 1 ? .6 : 4); cx.font = '700 13px "Noto Sans TC",sans-serif'; const t = '往戶外晾片區', w = cx.measureText(t).width + 14, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6); if (p[0] < -40 || p[0] > W + 40) return; cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, p[1] - 11, w, 22, 7) : cx.rect(X - w / 2, p[1] - 11, w, 22); cx.fillStyle = 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#F4A622'; cx.stroke(); cx.fillStyle = '#F4A622'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, X, p[1] + .5);
   }
   function decal(k) { const b = Sim.G.brand, p = S(k.x + 1.21, k.y - 1.0, 2.35), q = z / 100; cx.save(); cx.transform(RX[1] * q, -UP[1] * q, 0, UP[2] * q, p[0], p[1]); cx.save(); cx.scale(1.25, 1.25); CO.draw(cx, b); cx.restore(); cx.fillStyle = b.c1.toUpperCase() === '#EDEDE6' ? '#33393C' : '#2B3236'; cx.font = '700 62px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 145, 64, 300); cx.restore(); }
 
@@ -106,7 +113,7 @@ const View = (() => {
       a.p = p; a.fork = p.role === 'logi' && li < nf.length; if (p.role === 'logi') { if (a.fork) fk[li].used = true; li++; }
       if (p.role === 'op' || p.role === 'qa') {
         const o = p.at && G.objs.find(o => o.id === p.at); if (o) { const i = (o.ops || []).indexOf(p.id), q = Layout.local(o, (EQ[o.t].ops || IMMP)[Math.max(0, i)]), k = o.id + ',' + i + ',' + o.x + ',' + o.y + ',' + o.r; if (a.goal !== k) { a.goal = k; a.obj = o; go(a, q[0], q[1], 1); } } else if (a.goal !== 'idle') { a.goal = 'idle'; a.obj = null; roam(a); }
-      } else if (p.role === 'tech') { const o = G.objs.find(o => o.down > 0 && o.why !== '搬遷安裝'); if (o) { const k = 'fix' + o.id; if (a.goal !== k) { a.goal = k; a.obj = o; const q = Layout.local(o, [EQ[o.t].ops[0][0], EQ[o.t].ops[0][1] - .8]); go(a, q[0], q[1], 1); } } else if (a.goal.startsWith('fix') || !a.goal) { a.goal = 'roam'; a.obj = null; } }
+      } else if (p.role === 'tech') { const o = G.objs.find(o => !o.f && o.down > 0 && o.why !== '搬遷安裝'); if (o) { const k = 'fix' + o.id; if (a.goal !== k) { a.goal = k; a.obj = o; const q = Layout.local(o, [EQ[o.t].ops[0][0], EQ[o.t].ops[0][1] - .8]); go(a, q[0], q[1], 1); } } else if (a.goal.startsWith('fix') || !a.goal) { a.goal = 'roam'; a.obj = null; } }
     }
     for (const k of agents.keys()) if (!live.has(k)) agents.delete(k);
     for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
@@ -126,14 +133,14 @@ const View = (() => {
   }
   function depart() { const k = trucks.find(k => !k.leave && !k.in); if (k) { k.leave = 1; k.v = 0; } }
   function reset() { agents.clear(); trucks = SITES[Sim.G.site].docks.map(d => ({ x: d * 2 + 1, y: -5.4, v: 0 })); rebuild(); }
-  function rebuild() { Sim.relayout(); sort(); for (const a of agents.values()) { a.goal = ''; a.path = []; a.next = null; } if (Sim.G.open) Sim.assign(); sync(); }
+  function rebuild() { Sim.relayout(); sort(); for (const a of agents.values()) { if (a.obj && a.obj.f === 9) a.obj = null; a.goal = ''; a.path = []; a.next = null; } if (Sim.G.open) Sim.assign(); sync(); }
 
   /* ---------- 繪製 ---------- */
   function quad(x0, y0, x1, y1, fill, line) { const p = [S(x0, y0), S(x1, y0), S(x1, y1), S(x0, y1)]; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (line) { cx.strokeStyle = line; cx.stroke(); } }
   function glow(x, y, h, c, r) { const p = S(x, y, h), R = r * z, g = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); g.addColorStop(0, c); g.addColorStop(.25, c.replace(/[\d.]+\)$/, '.35)')); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); cx.fillStyle = g; cx.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); }
   function draw() {
     const G = Sim.G; if (!G) return; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#0c1012'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
-    const pl = PLATES[G.site], im = plates[G.site], D = dim(G.site); if (floor) deck(D); else if (im) { const k = z / pl[4], p = S(0, 0); cx.drawImage(im, p[0] - pl[2] * k, p[1] - pl[3] * k, pl[0] * k, pl[1] * k); sign(); }
+    const D = dim(G.site); if (floor) deck(D); else if (Slice.im.plate_0) { Slice.blit(cx, Slice.plate(D.w, D.h, D.docks), S(0, 0), z); sign(); opening(D, 0); }
     cx.lineWidth = 1; if (!floor) for (const o of G.objs) if (o.t === 'aisle') { quad(o.x * 2, o.y * 2, o.x * 2 + 2, o.y * 2 + 2, 'rgba(120,150,140,.20)'); const n = (dx, dy) => G.objs.some(q => q.t === 'aisle' && q.x === o.x + dx && q.y === o.y + dy); cx.strokeStyle = 'rgba(214,158,40,.85)'; cx.lineWidth = Math.max(1.2, z * .09); const e = (a, b, c, d) => { cx.beginPath(); cx.moveTo(...S(a, b)); cx.lineTo(...S(c, d)); cx.stroke(); }, x = o.x * 2, y = o.y * 2; if (!n(-1, 0)) e(x + .06, y, x + .06, y + 2); if (!n(1, 0)) e(x + 1.94, y, x + 1.94, y + 2); if (!n(0, -1)) e(x, y + .06, x + 2, y + .06); if (!n(0, 1)) e(x, y + 1.94, x + 2, y + 1.94); }
     if (edit) { cx.strokeStyle = 'rgba(190,225,225,.28)'; cx.lineWidth = 1; cx.beginPath(); for (let x = 0; x <= D.w; x++) { cx.moveTo(...S(x * 2, 0)); cx.lineTo(...S(x * 2, D.h * 2)); } for (let y = 0; y <= D.h; y++) { cx.moveTo(...S(0, y * 2)); cx.lineTo(...S(D.w * 2, y * 2)); } cx.stroke(); }
     const hid = edit && edit.id; for (const { o } of order) { if (o.id === hid) continue; const c = Layout.center(o), n = name(o); if (ATLAS[n + '_s']) spr(n + '_s', c[0], c[1], 0, .62); }
@@ -152,7 +159,7 @@ const View = (() => {
     if (!edit && !floor) badges(); if (!grade) { grade = cx.createRadialGradient(W / 2, H * .42, Math.min(W, H) * .25, W / 2, H * .45, Math.max(W, H) * .75); grade.addColorStop(0, 'rgba(255,236,205,1)'); grade.addColorStop(1, 'rgba(118,122,140,1)'); }
     cx.globalCompositeOperation = 'multiply'; cx.fillStyle = grade; cx.fillRect(0, 0, W, H); if (G.hour >= 9 && G.open) { cx.fillStyle = 'rgba(176,182,215,1)'; cx.fillRect(0, 0, W, H); } cx.globalCompositeOperation = 'source-over';
     if (G.flags.storm) { cx.strokeStyle = 'rgba(190,210,230,.35)'; cx.lineWidth = 1; cx.beginPath(); for (let i = 0; i < 90; i++) { const x = (i * 97 + t * 400) % (W + 80) - 40, y = (i * 211 + t * 900) % H; cx.moveTo(x, y); cx.lineTo(x - 6, y + 22); } cx.stroke(); }
-    if (edit && edit.ut) utils(edit.ut); else { if (flow || edit && edit.flow) marks(); if (edit && !floor) stations(); }
+    if (edit && edit.ut) utils(edit.ut); else { if (flow || edit && edit.flow) marks(); if (edit && !floor) stations(); if (!floor && (edit || z > 13)) opening(D, 1); }
   }
   /* 二樓的樓板與欄杆 */
   function deck(D) {
@@ -191,7 +198,7 @@ const View = (() => {
   /* 佈局模式的站別標籤：平常顯示順序，拿起設備時標出上一站和下一站 */
   function tag(o, s, c, solid) { const m = Layout.center(o), p = S(m[0], m[1], (hgt(o.t) || .5) + .5); cx.font = '700 13px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = Math.max(22, cx.measureText(s).width + 12); cx.beginPath(); cx.roundRect ? cx.roundRect(p[0] - w / 2, p[1] - 11, w, 22, 7) : cx.rect(p[0] - w / 2, p[1] - 11, w, 22); cx.fillStyle = solid ? c : 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.3; cx.strokeStyle = c; cx.stroke(); cx.fillStyle = solid ? '#17120A' : c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, p[0], p[1] + .5); }
   function stations() {
-    const L = Sim.G.objs, t = edit.t, prev = t && flowPrev(t), next = t && flowNext(t);
+    const L = Sim.G.objs.filter(o => (o.f || 0) === floor), t = edit.t, prev = t && flowPrev(t), next = t && flowNext(t);
     if (!t) { for (const o of L) { const i = FLOW.indexOf(o.t); if (o.t === 'store' && L.some(q => q !== o && q.t === 'store' && (o.y - q.y) * 99 + o.x - q.x > 0 && Math.abs(q.x - o.x) <= EQ.store.w + 1 && Math.abs(q.y - o.y) <= EQ.store.h + 1)) continue; /* 成品區連在一起時只標一次 */ if (i >= 0) tag(o, String(i + 1), '#F4A622', 1); } return; }
     if (FLOW.indexOf(t) < 0) return; const d = SITES[Sim.G.site].docks; let a = 0, b = 0;
     for (const o of L) { if (o.id === edit.id) continue; if (o.t === prev) { box(o, '#8FC7DB', 'rgba(110,190,220,.16)'); tag(o, a++ ? EQ[prev].n : '上一站 ' + EQ[prev].n, '#8FC7DB', 1); } else if (o.t === next) { box(o, '#F4A622', 'rgba(244,166,34,.16)'); tag(o, b++ ? EQ[next].n : '下一站 ' + EQ[next].n, '#F4A622', 1); } }

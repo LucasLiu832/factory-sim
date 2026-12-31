@@ -2,9 +2,9 @@
 /* 靜態資料：場地、設備、站別、客戶、職務。格子 1 格 = 2 公尺。 */
 const CELL = 2;
 const SITES = {
-  s: { n: '小型', ping: 200, w: 11, h: 15, rent: 170000, kw: 200, maxStaff: 22, docks: [5], own: 1150e4, loan: 1200e4 },
-  m: { n: '中型', ping: 500, w: 17, h: 24, rent: 410000, kw: 400, maxStaff: 40, docks: [5, 11], own: 1700e4, loan: 2000e4 },
-  l: { n: '大型', ping: 1200, w: 26, h: 38, rent: 900000, kw: 1000, maxStaff: 90, docks: [6, 12, 19], own: 3800e4, loan: 4600e4 }
+  s: { n: '小型', ping: 200, w: 12, h: 16, rent: 130000, kw: 200, maxStaff: 22, docks: [5], own: 1150e4, loan: 1200e4 },
+  m: { n: '中型', ping: 500, w: 18, h: 24, rent: 370000, kw: 400, maxStaff: 40, docks: [6, 12], own: 1700e4, loan: 2000e4 },
+  l: { n: '大型', ping: 1200, w: 26, h: 38, rent: 820000, kw: 1000, maxStaff: 90, docks: [6, 13, 19], own: 3800e4, loan: 4600e4 }
 };
 /* w,h：旋轉 0 時佔的格數；ops：操作員站的位置（公尺，相對中心） */
 const EQ = {

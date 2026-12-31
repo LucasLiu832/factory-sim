@@ -7,7 +7,7 @@ const Layout = {
   /* 本地座標轉世界座標（公尺） */
   local(o, p) { let [x, y] = p; for (let i = 0; i < o.r; i++)[x, y] = [-y, x]; const c = this.center(o); return [c[0] + x, c[1] + y]; },
   canPlace(site, objs, o, ignore) {
-    if (o.f) { const M = F2[site], a = this.rect(o); if (a.x0 < 0 || a.y0 < 0 || a.x1 > M[0] || a.y1 > M[1]) return '超出二樓'; for (const b of objs) { if (!b.f || b.id === ignore) continue; const q = this.rect(b); if (a.x0 < q.x1 && a.x1 > q.x0 && a.y0 < q.y1 && a.y1 > q.y0) return '跟' + EQ[b.t].n + '重疊'; } return ''; }
+    if (o.f) { if (o.f === 9) return ''; const M = F2[site], a = this.rect(o); if (a.x0 < 0 || a.y0 < 0 || a.x1 > M[0] || a.y1 > M[1]) return '超出二樓'; for (const b of objs) { if (b.f !== 1 || b.id === ignore) continue; const q = this.rect(b); if (a.x0 < q.x1 && a.x1 > q.x0 && a.y0 < q.y1 && a.y1 > q.y0) return '跟' + EQ[b.t].n + '重疊'; } return ''; }
     const S = SITES[site], a = this.rect(o); objs = objs.filter(q => !q.f);
     if (a.x0 < 0 || a.y0 < 0 || a.x1 > S.w || a.y1 > S.h) return '超出廠房';
     for (const d of S.docks) if (a.x0 < d + 1 && a.x1 > d && a.y0 < 1) return '會擋住出貨口';
@@ -34,7 +34,7 @@ const Layout = {
     const push = (i, v) => { let a = 0, b = q.length; while (a < b) { const m = (a + b) >> 1; q[m][0] > v ? a = m + 1 : b = m; } q.splice(a, 0, [v, i]); };
     for (const s of starts) { d[s] = 0; push(s, 0); }
     while (q.length) {
-      const [v, i] = q.pop(); if (v > d[i]) continue;
+      const [v, i] = q.pop(); if (v > d[i] + 1e-3) continue;
       const x = i % g.w, y = (i / g.w) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= g.w || Y >= g.h) continue;
@@ -57,12 +57,12 @@ const Layout = {
   analyze(site, all) {
     const objs = all.filter(o => !o.f);
     const g = this.grid(site, objs), S = SITES[site];
-    const by = t => objs.filter(o => o.t === t);
+    const out = all.filter(o => o.f === 9 && o.t === 'cnc'), side = out.length ? this.side(g) : null, by = t => EQ[t] && EQ[t].out ? (t === 'cnc' ? out.map(o => ({ dock: 1, cells: side ? [side.i] : [] })) : all.filter(o => o.t === t)) : objs.filter(o => o.t === t);
     const docks = S.docks.map((d, i) => ({ dock: 1, i: d, cells: [d] }));
     const cellsOf = (o, c) => o.dock ? o.cells : this.around(g, o, c);
     const chain = [['進貨', docks], [EQ.rack.n, by('rack')], ...STAGES.map((s, i) => [W.sn[i], by(s.eq)]), ['成品區', by('store')], ['出貨', docks]];
     const use = new Float32Array(g.w * g.h), legs = [], miss = []; let total = 0, eff = 0, blocked = [];
-    for (const [n, l] of chain) if (!l.length) miss.push(n); if (EQ.gas && !by('gas').length) miss.push(EQ.gas.n);
+    for (const [n, l] of chain) if (!l.length) miss.push(n); if (EQ.gas && !by('gas').length) miss.push(EQ.gas.n); const ex = side ? Yard.F.dryH + 10 : 0;
     for (let i = 0; i + 1 < chain.length; i++) {
       const [na, A] = chain[i], [nb, B] = chain[i + 1]; if (!A.length || !B.length) continue;
       let sum = 0, sumE = 0, cnt = 0; const paths = [];
@@ -78,7 +78,7 @@ const Layout = {
         }
       }
       if (cnt) {
-        const L = { a: na, b: nb, m: sum / cnt, e: sumE / cnt, paths }; legs.push(L); total += L.m; eff += L.e;
+        const xo = ex && (STAGES[i - 1] && STAGES[i - 1].eq === 'cnc' || STAGES[i] && STAGES[i].eq === 'cnc') && (chain[i][1] === chain[2 + 1][1] || chain[i + 1][1] === chain[2 + 1][1]) ? ex : 0, L = { a: na, b: nb, m: sum / cnt + xo, e: sumE / cnt * (xo ? .4 : 1) + xo * .15, paths }; legs.push(L); total += L.m; eff += L.e;
         for (const p of paths) for (const c of p) use[c] += 1 / cnt;
       }
     }
@@ -99,31 +99,36 @@ const Layout = {
     if (all.some(o => o.f && o.t === 'brk')) rest = Math.min(rest, 18);
     /* 兩組設備外緣最近的距離（公尺） */
     const gap = (A, B) => { let m = 99; for (const a of A) for (const b of B) { const p = this.rect(a), q = this.rect(b), dx = Math.max(0, p.x0 - q.x1, q.x0 - p.x1), dy = Math.max(0, p.y0 - q.y1, q.y0 - p.y1); m = Math.min(m, Math.hypot(dx, dy) * CELL); } return m; };
-    const gasD = EQ.gas ? gap(by('gas'), by('saw').concat(by('weld'))) : 99, dryD = EQ.gas ? gap(by('cnc'), by('weld')) : 99;
-    return { gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], jam, jams: jams.slice(0, 4), noise, rest, ok: !miss.length && !blocked.length };
+    const gasD = EQ.gas ? Yard.F.gasH : 99, dryD = EQ.gas ? Yard.F.gasD : 99;
+    return { side, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], jam, jams: jams.slice(0, 4), noise, rest, ok: !miss.length && !blocked.length };
+  },
+  /* 通往戶外晾片區的門：離晾片區最近、沒被擋住的邊格 */
+  side(g) {
+    const G = Yard.G_, d = Yard.F.dry && Yard.F.dry[0]; if (!G || !d) return null; const a = Yard.rect(d, G.site), p = Yard.inHall(G, (a[0] + a[2]) / 2, (a[1] + a[3]) / 2); let b = null, bd = 1e9;
+    for (let y = 1; y < g.h; y++) for (let x = 0; x < g.w; x++) { if (x && x < g.w - 1 && y < g.h - 1) continue; const i = y * g.w + x; if (!g.mat[i]) continue; const v = Math.hypot(x + .5 - p[0], y + .5 - p[1]) + (x < g.w - 1 ? 3 : 0); if (v < bd) { bd = v; b = { i, x, y }; } } return b;
   },
   /* 自動排：依流程順序，從後面的料架排到前面的出貨口 */
   auto(site) {
     const S = SITES[site], T = q$({ s: 640, m: 1250, l: 2400 }[site]), out = [], occ = new Uint8Array(S.w * S.h), free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > S.w || y + h > S.h) return 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (occ[j * S.w + i] || (j === 0 && S.docks.includes(i))) return 0; return 1; };
     const put = (t, x, y, r) => { const e = EQ[t], [w, h] = r % 2 ? [e.h, e.w] : [e.w, e.h]; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) occ[j * S.w + i] = 1; out.push({ t, x, y, r }); };
-    const nk = { s: 2, m: 3, l: 6 }[site], L = []; STAGES.forEach(s => { const e = EQ[s.eq], n = Math.max(1, s.eq === W.key ? Math.round(T / e.cap) : Math.ceil(T * (e.w * e.h > 40 ? .8 : 1.04) / e.cap)); for (let i = 0; i < n; i++) L.push(s.eq); });
+    const nk = { s: 2, m: 3, l: 6 }[site], L = []; STAGES.forEach(s => { const e = EQ[s.eq]; if (e.out) return; const n = Math.max(1, s.eq === W.key ? Math.round(T / e.cap) : Math.ceil(T * (e.w * e.h > 40 ? .8 : 1.04) / e.cap)); for (let i = 0; i < n; i++) L.push(s.eq); });
     for (let i = 0; i < nk; i++) put('rack', i * 2, S.h - 1, 1); let bot = S.h - 2, x = 0, h = 0, row = []; const wide = L.reduce((s, t) => s + (EQ[t].w + 1) * (EQ[t].h + 1), 0) / S.w > S.h - 5;
-    const flush = () => { if (!row.length) return; for (const [t, X] of row) put(t, X, bot - EQ[t].h, 0); bot -= h + 1; row = []; x = 0; h = 0; };
+    this.left = 0; const flush = () => { if (!row.length) return; if (bot - h < 1) { this.left += row.length; row = []; x = 0; h = 0; return; } for (const [t, X] of row) put(t, X, bot - EQ[t].h, 0); bot -= h + 1; row = []; x = 0; h = 0; };
     for (const t of L) { const e = EQ[t]; if (x + e.w > S.w - (wide ? 0 : e.w > 3 ? 0 : 1)) flush(); row.push([t, x]); x += e.w + 1; h = Math.max(h, e.h); } flush();
     let k = { s: 3, m: 6, l: 12 }[site]; for (let y = 0; y < 4 && k; y++) for (let X = S.docks[0] + 2; X < S.w && k; X++) if (free(X, y, 1, 1) && y < Math.max(1, bot)) { put('store', X, y, 0); k--; } for (let X = 0; X < S.w && k; X++) if (free(X, 0, 1, 1)) { put('store', X, 0, 0); k--; }
     b: for (let i = 0; i < (site === 'l' ? 2 : 1); i++) for (let y = S.h - 4; y >= 1; y--) if (free(S.w - 3, y, 3, 3) && free(S.w - 4, y, 1, 3)) { put('brk', S.w - 3, y, 0); continue b; }
     if (site === 'l') for (const X of [1, 3]) if (free(X, 1, 1, 2)) put('fork', X, 1, 0); return out;
   },
   /* 建議佈局：能用，但留有改善空間 */
-  preset(site) { const k = W.k + site; return (this.memo[k] = this.memo[k] || Util.place(site, this.base(site))).map(o => ({ ...o })); }, memo: {},
+  preset(site) { const S = SITES[site], k = W.k + site + S.w + '_' + S.h; return (this.memo[k] = this.memo[k] || Util.place(site, this.base(site))).map(o => ({ ...o })); }, memo: {},
   base(site) {
-    if (W.k !== 'metal' && W.k !== 'foam') return this.auto(site);
+    const S = SITES[site], B = SITES0[site]; if (W.k !== 'metal' && W.k !== 'foam' || S.w < B.w || S.h < B.h || S.docks.join() !== B.docks.join()) return this.auto(site);
     if (W.k === 'foam') {
-      const P = { s: [['rack', 0, 14, 1], ['rack', 2, 14, 1], ['saw', 0, 5, 0], ['gas', 9, 13, 0], ['cnc', 3, 10, 0], ['cnc', 3, 6, 0], ['weld', 6, 7, 0], ['qc', 9, 7, 0], ['qc', 9, 4, 0], ['pack', 7, 2, 0], ['store', 7, 0, 0], ['store', 8, 0, 0], ['store', 3, 0, 0], ['crush', 0, 1, 0], ['brk', 8, 9, 0]] };
+      const P = { s: [['rack', 0, 15, 1], ['rack', 2, 15, 1], ['saw', 8, 6, 0], ['weld', 4, 6, 0], ['qc', 2, 7, 0], ['qc', 2, 4, 0], ['pack', 2, 1, 0], ['store', 6, 0, 0], ['store', 7, 0, 0], ['store', 3, 0, 0], ['crush', 9, 2, 0], ['brk', 0, 10, 0]] };
       P.m = [['rack', 0, 23, 1], ['rack', 2, 23, 1], ['rack', 4, 23, 1], ['saw', 0, 14, 0], ['gas', 15, 22, 0], ['cnc', 3, 18, 0], ['cnc', 3, 14, 0], ['cnc', 5, 18, 0], ['cnc', 5, 14, 0], ['weld', 8, 13, 0], ['weld', 11, 13, 0], ['qc', 9, 8, 0], ['qc', 11, 8, 0], ['qc', 13, 8, 0], ['pack', 9, 3, 1], ['store', 13, 2, 0], ['store', 14, 2, 0], ['store', 13, 3, 0], ['store', 14, 3, 0], ['store', 15, 2, 0], ['store', 15, 3, 0], ['crush', 0, 10, 0], ['pell', 3, 8, 0], ['imm', 0, 1, 0], ['brk', 14, 12, 0]];
       P.l = []; for (let i = 0; i < 6; i++) P.l.push(['rack', i * 2, 37, 1]); P.l.push(['saw', 0, 27, 0], ['saw', 4, 27, 0], ['gas', 23, 35, 0]); for (let i = 0; i < 8; i++) P.l.push(['cnc', 8 + (i % 4) * 2, 31 - ((i / 4) | 0) * 4, 0]); for (let i = 0; i < 4; i++) P.l.push(['weld', 8 + i * 3, 19, 0]);
       for (let i = 0; i < 7; i++) P.l.push(['qc', 8 + i * 2, 14, 0]); P.l.push(['pack', 10, 7, 1], ['pack', 15, 7, 1]); for (let i = 0; i < 12; i++) P.l.push(['store', 14 + (i % 4), 1 + ((i / 4) | 0), 0]); P.l.push(['crush', 21, 26, 0], ['pell', 24, 25, 0], ['imm', 0, 20, 0], ['imm', 0, 15, 0], ['imm', 0, 10, 0], ['brk', 22, 14, 0], ['fork', 1, 1, 0], ['fork', 3, 1, 0]);
-      return P[site].map(([t, x, y, r]) => ({ t, x, y, r }));
+      return P[site].filter(q => !EQ[q[0]].out).map(([t, x, y, r]) => ({ t, x, y, r }));
     }
     const L = { s: [['rack', 0, 13, 1], ['rack', 2, 13, 1], ['saw', 5, 12, 1], ['cnc', 0, 9, 0], ['cnc', 0, 6, 0], ['cnc', 0, 3, 0], ['cnc', 4, 8, 0], ['weld', 8, 7, 0], ['weld', 8, 4, 0], ['qc', 4, 5, 0], ['qc', 6, 5, 0], ['qc', 4, 2, 0], ['pack', 8, 1, 0], ['store', 7, 0, 0], ['store', 7, 1, 0], ['store', 3, 0, 0], ['brk', 8, 12, 0]] };
     L.m = [['rack', 0, 22, 1], ['rack', 2, 22, 1], ['rack', 4, 22, 1], ['saw', 8, 20, 1], ['cnc', 0, 17, 0], ['cnc', 0, 14, 0], ['cnc', 0, 11, 0], ['cnc', 0, 8, 0], ['cnc', 5, 15, 2], ['cnc', 5, 12, 2], ['weld', 10, 15, 0], ['weld', 13, 15, 0], ['weld', 10, 12, 0], ['qc', 9, 8, 0], ['qc', 11, 8, 0], ['qc', 13, 8, 0], ['qc', 15, 8, 0], ['pack', 9, 3, 1], ['store', 13, 1, 0], ['store', 14, 1, 0], ['store', 13, 3, 0], ['store', 14, 3, 0], ['store', 15, 1, 0], ['store', 15, 3, 0], ['brk', 14, 20, 0]];

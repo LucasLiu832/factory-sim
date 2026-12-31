@@ -76,8 +76,8 @@ const Util = {
     return out;
   },
   init(G) {
-    if (G.u) { G.u.l = G.u.l || []; this.calc(G); return; } G.u = { e: [], a: [], w: [], l: [] }; if (!G.objs.length) { this.calc(G); return; }
-    const l = this.place(G.site, G.objs.map(({ t, x, y, r }) => ({ t, x, y, r }))).slice(G.objs.length); for (const o of l) G.objs.push({ id: G.nid++, ...o, cond: 100, tool: 0, down: 0, why: '', pd: 0, pv: 0, lv: 1 }); this.auto(G, ['e', 'a', 'w', 'l'], 1);
+    if (G.u) { G.u.l = G.u.l || []; this.calc(G); return; } G.u = { e: [], a: [], w: [], l: [] }; const IN = G.objs.filter(o => !o.f); if (!IN.length) { this.calc(G); return; }
+    const l = this.place(G.site, IN.map(({ t, x, y, r }) => ({ t, x, y, r }))).slice(IN.length); for (const o of l) G.objs.push({ id: G.nid++, ...o, cond: 100, tool: 0, down: 0, why: '', pd: 0, pv: 0, lv: 1 }); this.auto(G, ['e', 'a', 'w', 'l'], 1);
   },
   has: t => Sim.G.objs.some(o => o.t === t),
   /* 主管和員工看到的問題 */

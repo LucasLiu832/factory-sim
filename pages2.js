@@ -72,7 +72,7 @@ const Pages2 = h => {
   function safe() {
     const G = g(), A = Sim.A, r = Sim.gasRisk(), y = (1 - (1 - r) ** 250), row = (ok, n, d) => `<div class="row"><span><strong>${n}</strong><br><small>${d}</small></span><b class="${ok ? 'ga' : 'lo'}">${ok ? '合格' : '要改'}</b></div>`, buy = (k, n, d, c) => `<div class="row"><span><strong>${n}</strong><br><small>${d}</small></span>${G.set[k] ? '<b class="ga">已安裝</b>' : `<button class="b2 sm" data-a="safeb:${k}" ${G.cash < c ? 'disabled' : ''}>${wan(c)}</button>`}</div>`;
     return `<div class="st"><div class="pn"><small>丁烷外洩機率，一年約</small><b style="display:block;font-size:36px;line-height:1.2" class="${y > .4 ? 'lo' : y > .2 ? 'am' : 'ga'}">${pct(y, 0)}</b><small>沒有偵測器時，外洩後繼續生產有三成機率起火。</small></div>
-    <div class="pn"><h3>距離檢查</h3><div class="li">${row(Sim.has('gas') && A.gasD >= 6, '丁烷室離機台 ' + (Sim.has('gas') ? Math.round(A.gasD) + ' 公尺' : '，還沒設置'), '片材機和成型機都有高溫，至少隔 6 公尺')}${row(A.dryD >= 4, '晾曬區離成型機 ' + Math.round(A.dryD) + ' 公尺', '晾曬時會散出丁烷，離加熱爐至少 4 公尺')}</div><button class="b2" data-a="edit">調整佈局</button></div>
+    <div class="pn"><h3>距離檢查</h3><div class="li">${row(Sim.has('gas') && A.gasD >= 10, '丁烷區離廠房 ' + (Sim.has('gas') ? Math.round(A.gasD) + ' 公尺' : '，還沒設置'), '廠房裡的片材機和成型機都有高溫，建議隔 10 公尺以上')}${row(A.dryD >= 10, '丁烷區離晾片區 ' + Math.round(A.dryD) + ' 公尺', '晾曬時會散出丁烷，兩區分開比較安全，建議 10 公尺以上')}</div><button class="b2" data-a="yard">到戶外廠區調整</button></div>
     <div class="pn"><h3>安全設備</h3><div class="li">${buy('det', '氣體偵測器', '濃度還很低就會警報，起火機率從 30% 降到 8%', 120000)}${buy('vent', '防爆排風', '丁烷比空氣重，要從地面抽走。外洩機率少一半', 180000)}</div></div>
     <div class="calc"><small>算給你看</small>兩項設備共 30 萬。一次火災約 180 萬，加上停工 5 天，還可能有人受傷。</div></div>`;
   }

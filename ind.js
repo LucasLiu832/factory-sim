@@ -12,15 +12,15 @@ const IND = {
   },
   foam: {
     stg: 0, ms: 1, qs: 1, truck: 600, n: '免洗餐具', risk: '丁烷易燃、回收料比例、原油價格', prod: '泡沫餐盒', unit: '箱', raw: '塑膠粒子', part: '餐盒', key: 'weld', kn: '成型機', tool: '模具', chg: '保養模具', price: 236, mat: 104, packc: 5, rawUp: '塑膠粒子漲價', st: ['片材押出', '片材晾曬', '餐盒成型', '外觀檢驗', '裝箱'], sn: ['片材', '晾曬', '成型', '檢驗', '裝箱'], causes: ['原料與片材', '晾曬', '成型', '', '人員與裝箱'],
-    help: ['gas', 'crush', 'pell', 'imm', 'conv', 'aisle', 'fork'], flow: '片材押出、片材晾曬、餐盒成型、外觀檢驗、裝箱', make: '塑膠粒子加丁烷發泡成片材，晾曬後加熱成型，再檢驗裝箱。', noise: '檢驗台離成型機遠一點，比較不會漏檢。', big: '成型機', sup: 'foam',
+    help: ['crush', 'pell', 'imm', 'conv', 'aisle', 'fork'], flow: '片材押出、片材晾曬、餐盒成型、外觀檢驗、裝箱', make: '塑膠粒子加丁烷發泡成片材，晾曬後加熱成型，再檢驗裝箱。', noise: '檢驗台離成型機遠一點，比較不會漏檢。', big: '成型機', sup: 'foam',
     eq: {
       saw: { n: '片材機', w: 2, h: 8, price: 480e4, cap: 1280, ops: [[1.75, 5.2], [1.75, -3.4]], kw: 95, mv: 120000, d: '塑膠粒子熔化、加丁烷發泡，拉成泡沫片材捲', sp: 'sheet' },
-      cnc: { n: '片材晾曬區', w: 2, h: 3, price: 14e4, cap: 480, ops: [], kw: .5, mv: 8000, d: '新片材要晾曬，讓丁烷散掉、厚度穩定', sp: 'dry' },
+      cnc: { n: '片材晾曬區', out: 1, w: 2, h: 3, price: 0, cap: 480, ops: [], kw: .5, mv: 8000, d: '新片材要晾曬，讓丁烷散掉、厚度穩定', sp: 'dry' },
       weld: { n: '成型機', w: 2, h: 6, price: 230e4, cap: 690, ops: [[1.9, .9]], kw: 60, mv: 80000, d: '片材加熱後壓成餐盒，再沖切分開', sp: 'form' },
       qc: { n: '檢驗台', cap: 400, d: '挑出破洞、變形、厚薄不均的餐盒' },
       pack: { n: '裝箱線', cap: 1300, price: 36e4, d: '套袋、裝箱、封箱，2 人操作' },
       rack: { n: '粒子料架', d: '放塑膠粒子，每座 3,000 箱份', sp: 'bag' },
-      gas: { n: '丁烷氣體室', w: 2, h: 2, price: 38e4, mv: 90000, kw: 1, d: '發泡用的丁烷鋼瓶。易燃，要通風、離熱源遠', sp: 'gas1' },
+      gas: { n: '丁烷區', out: 1, w: 2, h: 2, price: 0, mv: 90000, kw: 1, d: '發泡用的丁烷鋼瓶。易燃，要通風、離熱源遠', sp: 'gas1' },
       crush: { n: '破碎機', w: 2, h: 2, price: 22e4, mv: 12000, kw: 15, ops: [[1.35, .1]], d: '把成型剩下的邊料和不良品打碎', sp: 'crush1' },
       pell: { n: '造粒機', w: 1, h: 5, price: 88e4, mv: 40000, kw: 45, ops: [[1.0, 1.2]], d: '把碎料熔化、拉條、切成粒子，摻回原料', sp: 'pell1' },
       imm: { n: '注塑機', w: 2, h: 4, price: 210e4, mv: 60000, kw: 32, d: '自動做杯子、叉子、湯匙、蓋子並自動包裝，人只要裝箱', sp: 'inj' }
@@ -33,12 +33,12 @@ const IND = {
     ],
     guide: {
       rack: { spr: 'bag3_0', in: '進貨門', i: '塑膠粒子', o: '塑膠粒子', do: '存放一包一包的塑膠粒子。斷料時片材機要停機清料，重開很浪費。', who: '不用操作員，由倉管搬料', tip: ['放在進貨門和片材機之間。', '太少會斷料，太多會占空間、壓住現金。'] },
-      saw: { spr: 'sheet1_0', i: '塑膠粒子', o: '泡沫片材捲', do: '兩支螺桿把粒子熔化，注入丁烷發泡，吹成圓筒再剖開，捲成片材。', who: '2 位作業員，一位顧溫度壓力，一位換捲', tip: ['一定要有丁烷氣體室才能生產。', '一台可以供應約 2 台成型機。', '機身長 16 公尺，先決定它的位置再排其他站。'] },
-      cnc: { spr: 'dry1_0', i: '新片材捲', o: '晾曬好的片材', do: '剛做好的片材裡還有丁烷，厚度也不穩。放著晾曬，讓氣體散掉、空氣進去。', who: '不用操作員，倉管負責搬進搬出', tip: ['晾越久品質越穩，但同一塊地能放的量就變少。', '會散出易燃氣體，離成型機的加熱爐 4 公尺以上。', '晾曬是用空間換品質，常常是這種工廠的隱形瓶頸。'] },
+      saw: { spr: 'sheet1_0', i: '塑膠粒子', o: '泡沫片材捲', do: '兩支螺桿把粒子熔化，注入丁烷發泡，吹成圓筒再剖開，捲成片材。', who: '2 位作業員，一位顧溫度壓力，一位換捲', tip: ['戶外要有丁烷區才能生產。', '一台可以供應約 2 台成型機。', '機身長 16 公尺，先決定它的位置再排其他站。'] },
+      cnc: { spr: 'dry1_0', i: '新片材捲', o: '晾曬好的片材', do: '剛做好的片材裡還有丁烷，厚度也不穩。放在戶外遮雨棚下晾曬，讓氣體散掉、空氣進去。', who: '不用操作員，倉管負責搬進搬出', tip: ['晾越久品質越穩，但同一塊地能放的量就變少。', '一定在戶外，四面通風。離廠房近，搬運就省。', '面積越大，每天能晾越多。到「戶外廠區」改大小。', '晾曬是用空間換品質，常常是這種工廠的隱形瓶頸。'] },
       weld: { spr: 'form1_0', i: '晾曬好的片材', o: '餐盒', do: '片材進加熱爐變軟，用模具壓成餐盒，再沖切分開。剩下的邊料約占三成。', who: '每台 1 位作業員', tip: ['通常是全廠最慢的一站，停機的影響最大。', '模具會磨損，太晚保養會做出破邊。', '邊料送去破碎、造粒，可以省下大筆材料費。'] },
       qc: { spr: 'qc1_0', i: '餐盒', o: '合格品', do: '看有沒有破洞、變形、厚薄不均，把不良品擋在廠內。', who: '每台 1 人，品管比作業員抓得準', tip: ['一台約能配半台成型機。', '離片材機和成型機遠一點，比較專心。'] },
       pack: { spr: 'pack1_0', i: '合格品', o: '裝箱成品', do: '套塑膠袋、裝箱、封箱，準備出貨。泡沫餐盒很輕但很占空間。', who: '2 位作業員，少 1 人速度會變慢', tip: ['一台就能應付約 2 台成型機。', '放在檢驗台和成品區中間。'] },
-      gas: { spr: 'gas1_0', do: '存放發泡用的丁烷鋼瓶，用管線送到片材機。沒有它，片材機不能開。', who: '不用操作員，維修技師負責檢查', tip: ['丁烷比空氣重，漏出來會積在地面，一定要通風。', '離片材機和成型機 6 公尺以上，靠牆最好。', '到「產線 > 安全」裝氣體偵測器和防爆排風。'] },
+      gas: { spr: 'gas1_0', do: '存放發泡用的丁烷鋼瓶，用管線送到片材機。沒有它，片材機不能開。', who: '不用操作員，維修技師負責檢查', tip: ['丁烷比空氣重，漏出來會積在地面，一定要通風。', '放在戶外，離廠房和晾片區 10 公尺以上比較安全。', '到「產線 > 安全」裝氣體偵測器和防爆排風。'] },
       crush: { spr: 'crush1_0', do: '把成型剩的邊料和不良品打成碎片，體積變小才好處理。', who: '1 位作業員', tip: ['要和造粒機一起用，碎料才能變回粒子。', '噪音大，離檢驗台遠一點。'] },
       pell: { spr: 'pell1_0', do: '碎料熔化後拉成細條，冷卻、切成粒子，摻回新料再用。', who: '1 位作業員', tip: ['回收料越多，材料費越低，但片材容易破。', '到「產線 > 材料」調整摻入比例。'] },
       imm: { spr: 'inj1_0', do: '塑膠粒子射進模具，做成杯子、叉子、湯匙、蓋子，自動取出、自動包裝。', who: '每 3 台只要 1 個人裝箱', tip: ['和餐盒的主流程分開，自己一條線。', '換產品要換模具，停機半天。', '四種產品都有每日銷量上限，分散生產比較好賣。'] }
@@ -51,7 +51,7 @@ const INJ = [
 ];
 /* 建議佈局的設備總價，用來推算需要多少資金 */
 const utilCost = z => { const u = Util.sup(z); return u.n * (EQ.panel.price + (u.hasA ? EQ.comp.price : 0) + (u.hasW ? EQ.tower.price : 0)) + ({ s: 34, m: 80, l: 210 }[z] * (UTC.e + UTC.a + (u.hasW ? UTC.w : 0)) + { s: 14, m: 34, l: 85 }[z] * LAMPC) * W.ms; };
-const presetCost = (k, z) => Layout.auto(z).reduce((s, o) => s + EQ[o.t].price, 0) + utilCost(z);
+const presetCost = (k, z) => Layout.auto(z).reduce((s, o) => s + EQ[o.t].price, 0) + utilCost(z) + (k === 'foam' ? Yard.cost({ site: z, yard: Yard.plan(k, z) }) : 0);
 let FLOW = ['rack', 'saw', 'cnc', 'weld', 'qc', 'pack', 'store'], HELP = IND.metal.help, GUIDE0 = null, CAUSEB = null;
 function setInd(k) {
   const I = IND[k] || IND.metal; if (W === I) return I; W = I; I.k = k;
@@ -66,4 +66,4 @@ function setInd(k) {
   if (typeof CAUSES !== 'undefined') { CAUSEB = CAUSEB || { ...CAUSE }; Object.assign(CAUSE, CAUSEB, CAUSES[k] || {}); }
   if (typeof GUIDE !== 'undefined') { GUIDE0 = GUIDE0 || { ...GUIDE }; for (const t in GUIDE) delete GUIDE[t]; Object.assign(GUIDE, GUIDE0, I.guide || {}); } return I;
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { IND, INJ, setInd, m$, q$, niceQ, fq }); Object.defineProperty(globalThis, 'FLOW', { get: () => FLOW }); void ({}); Object.defineProperty(globalThis, 'W', { get: () => W }); Object.defineProperty(globalThis, 'HELP', { get: () => HELP }); }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { IND, INJ, setInd, m$, q$, niceQ, fq, SITES0 }); Object.defineProperty(globalThis, 'FLOW', { get: () => FLOW }); void ({}); Object.defineProperty(globalThis, 'W', { get: () => W }); Object.defineProperty(globalThis, 'HELP', { get: () => HELP }); }
