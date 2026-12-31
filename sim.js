@@ -81,7 +81,7 @@ const Sim = (() => {
   const brkF = () => (480 - G.set.b1 - G.set.b2) / 450 * (1 - Adm.wcLoss());                     // 以上下午各休 15 分鐘為基準
   const canteen = () => G.objs.some(o => o.t === 'cant');
   /* 幹部涵蓋率：這一班的幹部帶得動幾成的人 */
-  function cover(sh) { const l = G.staff.filter(p => here(p) && p.role !== 'mgr' && (sh === undefined ? on(p) : Math.min(p.sh || 0, G.set.shift - 1) === sh)), n = l.filter(p => !p.rk).length; return n ? clamp(l.reduce((s, p) => s + (p.rk ? HR.RANK[p.rk].cov : 0), 0) / n, 0, 1) : 1; }
+  function cover(sh) { const l = G.staff.filter(p => here(p) && HR.FLOOR.includes(p.role) && (sh === undefined ? on(p) : Math.min(p.sh || 0, G.set.shift - 1) === sh)), n = l.filter(p => !p.rk).length; return n ? clamp(l.reduce((s, p) => s + (p.rk ? HR.RANK[p.rk].cov : 0), 0) / n, 0, 1) : 1; }
   /* 各班還缺幾個操作員 */
   const lack = () => Array.from({ length: G.set.shift }, (_, k) => Math.max(0, needOps() - G.staff.filter(p => (p.role === 'op' || p.role === 'qa') && (p.rk || 0) < 2 && Math.min(p.sh || 0, G.set.shift - 1) === k).length));
   function crewShift(k) {
@@ -89,7 +89,7 @@ const Sim = (() => {
     const has = r => G.staff.some(p => p.role === r && (p.sh || 0) === k); if (!G.staff.some(p => p.role === 'qa' && p.sh === k)) mk('qa', Math.min(1, n)); mk('op', n - add.length); if (!has('logi')) mk('logi', Math.max(1, G.staff.filter(p => p.role === 'logi' && !p.sh).length));
     const l = add.find(p => p.role === 'op'); if (l) { l.rk = 1; l.w = HR.pay(l); } G.staff.push(...add); const c = add.length * m$(12000); G.cash -= c; G.m.hire += c; return add.length;
   }
-  function promote(p) { if ((p.rk || 0) >= 4 || p.role === 'mgr') return 0; const w0 = p.w; p.rk = (p.rk || 0) + 1; p.w = Math.max(p.w, HR.pay(p)); p.mo = clamp(p.mo + 14, 0, 100); p.ask = 0; for (const q of G.staff) if (q !== p && q.role === p.role) q.mo += q.sk > p.sk + .06 ? -5 : 1; return p.w - w0; }
+  function promote(p) { if ((p.rk || 0) >= HR.top(p.role)) return 0; const w0 = p.w; p.rk = (p.rk || 0) + 1; p.w = Math.max(p.w, HR.pay(p)); p.mo = clamp(p.mo + 14, 0, 100); p.ask = 0; for (const q of G.staff) if (q !== p && q.role === p.role) q.mo += q.sk > p.sk + .06 ? -5 : 1; return p.w - w0; }
   function eff(p) { return p.sk * (.72 + .36 * p.mo / 100) * (1 - p.fa * .0032) * (p.slack ? .3 : 1) * (p.nw && p.days < 10 ? DIFFS[G.diff].nw : 1) * HR.EFF[Math.min(p.sh || 0, G.set.shift - 1)]; }
   /* 指派：先讓每站至少一台能動，再補產能最低的站；品管優先檢驗 */
   function assign() {

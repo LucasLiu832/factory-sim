@@ -26,7 +26,7 @@ const Adm = {
   have: r => Sim.G.staff.filter(p => p.role === r).length,
   desk(r) { const G = this.G, i = this.D.findIndex(d => d[0] === r); return this.on(G) ? G.adm.d[i] : 99; },
   /* 有座位、今天有來的人；沒座位的只有一半效果 */
-  work(r) { const n = Sim.G.staff.filter(p => p.role === r && Sim.here(p)).length, k = Math.min(n, this.desk(r)); return k + (n - k) * .5; },
+  work(r) { const l = Sim.G.staff.filter(p => p.role === r && Sim.here(p)), n = l.length, k = Math.min(n, this.desk(r)); return k + (n - k) * .5 + Math.min(.6, l.reduce((s, p) => s + (p.rk || 0) * .3, 0)); },
   buyK() { const n = this.on() ? this.work('buy') : 0; return 1 - (n > 0 ? .012 * Math.min(1, n) + .007 * Sim.clamp(n - 1, 0, 1) + .004 * Sim.clamp(n - 2, 0, 2) : 0); },
   hrK() { const n = this.on() ? this.work('adm') : 0; return 1 - .1 * Math.min(1, n) - .04 * Sim.clamp(n - 1, 0, 2); },
   office() { return this.on() || Sim.G.objs.some(o => o.t === 'office'); },

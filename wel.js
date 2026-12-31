@@ -31,6 +31,33 @@ const ACTS = {
   party: { n: '尾牙', c: 1800, f: 14, w: 230, d: '辦桌和抽獎，只在 12 月到 2 月舉辦', m: [11, 0, 1] }
 };
 const IVQ = { op: ['請他實際操作一次', '看得出手藝'], why: ['為什麼離開上一份工作', '看得出個性'], ot: ['能不能配合加班和輪班', '避免錄取後才發現不行'], pay: ['最低可以接受多少薪水', '知道底線，才好談'] };
+/* 專業題依職務出：[題目, 熟練的回答, 普通的回答, 生疏的回答]，每位應徵者固定抽到其中一題 */
+const IVR = {
+  op: [['請他實際操作一次', '動作很熟，速度和品質都好。', '做得順，偶爾停下來想。', '動作生疏，要人帶一陣子。'],
+    ['機台聲音突然變得不一樣，怎麼辦', '「先停機，掛上牌子，再叫維修來看，不會自己把手伸進去。」', '「我會停下來，去問班長。」', '「先做完這一批再說吧。」']],
+  tech: [['機台突然停了，你先檢查什麼', '「先斷電上鎖，看故障代碼，再從電源、感測器查到機械。」', '「先看故障代碼，查不到再翻手冊。」', '「重開機看看，不行就叫原廠。」'],
+    ['每個月的保養你會怎麼安排', '「照運轉時數排，先做瓶頸機台，換下來的零件都記錄。」', '「照保養表做，忙的時候會往後延。」', '「壞了再修比較快。」']],
+  qa: [['量到一件超出公差，你怎麼做', '「先隔離那一批，往前追到上一次合格的時候，再通知產線。」', '「把不良的挑出來，再多抽幾件。」', '「差一點點，應該還好吧。」'],
+    ['客戶說收到不良品，第一步做什麼', '「先請客戶留樣拍照，查批號，把同批庫存先擋下來。」', '「先道歉，再請產線查原因。」', '「換一批給客戶就好。」']],
+  logi: [['倉庫裡兩批料，先發哪一批', '「先進先出，先看批號和日期，發完馬上改帳。」', '「先發放比較久的，帳晚一點再補。」', '「哪個好拿就先發哪個。」'],
+    ['開堆高機轉彎前，你會注意什麼', '「放低貨叉、減速、按喇叭，看清楚有沒有人才轉。」', '「會慢一點，看一下旁邊。」', '「習慣了，直接轉就好。」']],
+  sales: [['客戶要你降價一成，你怎麼回', '「先問數量和交期，用大單或早付款來換，不會直接降。」', '「我會回來算成本，再跟客戶談。」', '「先答應，怕單子跑掉。」'],
+    ['交期趕不上了，你怎麼跟客戶說', '「提早講，說明原因，給新的日期，先出一部分。」', '「快到期的時候再打給客戶。」', '「等客戶問了再說。」']],
+  buy: [['兩家供應商，一家便宜但常晚到，選哪家', '「算進停線的損失再比，主要的量給穩的，便宜的當備用。」', '「看庫存夠不夠，夠就買便宜的。」', '「當然買便宜的。」'],
+    ['材料要漲價了，你會怎麼做', '「先問原因和幅度，找別家報價，再談分批或長約。」', '「先多買一點放著。」', '「漲了也沒辦法，照買。」']],
+  adm: [['算薪水時，加班費怎麼算', '「平日前兩小時加三分之一，再來兩小時加三分之二，假日另外算。」', '「我知道要加成，細節會查勞基法。」', '「都用一樣的時薪算就好吧。」'],
+    ['新人第一天報到，你要準備什麼', '「當天加保勞健保，簽合約，排安全衛生訓練。」', '「準備合約和制服，保險過幾天再辦。」', '「帶去產線就可以上班了。」']],
+  mgr: [['產線趕不上交期，你先做什麼', '「先找出最慢的那一站，加人或加班，再跟業務喬出貨順序。」', '「先安排全廠加班。」', '「叫大家做快一點。」'],
+    ['有人受傷，你怎麼處理', '「先送醫、停機保留現場，查原因，改好才復工。」', '「先送醫，再找人補位置。」', '「提醒大家小心一點。」']],
+  cook: [['一次要做 60 份午餐，你怎麼安排', '「前一天備料，先煮耐放的，生熟食分開，出餐前量中心溫度。」', '「早上早點來，一樣一樣煮。」', '「我以前最多煮過十幾份。」'],
+    ['廚房的衛生你怎麼顧', '「生熟砧板分開，食材標日期，每餐留樣放冰箱 48 小時。」', '「每天收工會清理，過期的會丟。」', '「看起來乾淨就好。」']],
+  nurse: [['有人的手被割傷流血，你怎麼處理', '「戴手套，用乾淨紗布直接加壓止血，看深度決定要不要送醫縫合，最後做紀錄。」', '「先止血包紮，再看要不要送醫。」', '「先擦藥，貼個 OK 繃。」'],
+    ['有人在高溫的地方頭暈，你怎麼做', '「移到陰涼處，鬆開衣服降溫，清醒才給水。意識不清馬上叫救護車。」', '「扶去休息，給他喝水。」', '「請他坐一下，等會就好了。」'],
+    ['化學品噴到眼睛，第一步做什麼', '「馬上用大量清水沖 15 分鐘以上，再送醫，順便帶上安全資料表。」', '「先沖水，再送醫院。」', '「先幫他點眼藥水。」'],
+    ['員工健康檢查有紅字，你會怎麼追蹤', '「照結果分級，安排複檢，請醫師看要不要調整工作。」', '「通知本人去複檢。」', '「報告發給他自己看。」']]
+};
+const IVOT = { cook: ['能不能配合早到備料', '「可以，早上六點到沒問題。」', '「我要送小孩上學，沒辦法太早到。」'], nurse: ['能不能配合輪班和假日值班', '「可以，值班我以前在醫院就習慣了。」', '「我要接小孩，晚上和假日比較不行。」'], adm: ['月底結帳能不能加班', '「可以，結帳那幾天我會留下來。」'], buy: ['臨時缺料時，下班後能不能處理', '「可以，電話我都會接。」'], sales: ['下班後客戶打來，能不能處理', '「可以，客戶急的時候我都會接。」'], tech: ['半夜機台壞了，能不能趕來', '「可以，我住附近，隨叫隨到。」'], mgr: ['有急事時，假日能不能到廠', '「可以，廠裡有事我一定到。」'] };
+const ivq = (c, k) => k === 'op' ? [IVR[c.role][c.id % IVR[c.role].length][0], '看得出專業能力'] : k === 'ot' && IVOT[c.role] ? [IVOT[c.role][0], IVQ.ot[1]] : IVQ[k];
 const Wel = {
   get G() { return Sim.G; },
   init(g) { const D = DIFFS[g.diff]; g.petty = g.petty === undefined ? m$(5e4) : g.petty; g.fun = g.fun || 0; g.sour = g.sour || 0; g.acts = g.acts || {}; g.box = g.box || []; g.sug = g.sug || {}; g.imp = { tr: 0, q: 0, e: 0, ...g.imp }; g.ref = g.ref || { d: -1, n: 0 }; g.vat = g.vat || 0; g.set = { med: 0, food: 'out', petA: !D.vat, sum: 'd', ...g.set }; const a = (g.dept || []).find(d => d.id === 'ad'); if (a && !a.r.includes('cook')) a.r.push('cook', 'nurse'); if (Sim.G) for (const c of g.cands || []) if (!c.q) this.cand(c); },
@@ -41,7 +68,7 @@ const Wel = {
   /* 醫護：2 有護理師駐廠、1 特約到廠、0 沒有 */
   med() { return this.cnt('clinic') && this.staff('nurse').some(Sim.here) ? 2 : this.G.set.med; },
   aidOk() { const G = this.G; for (let k = 0; k < G.set.shift; k++) { const l = G.staff.filter(p => Math.min(p.sh || 0, G.set.shift - 1) === k); if (l.length && l.filter(p => p.aid).length < Math.max(1, Math.floor(l.length * W.ms / 50))) return false; } return true; },
-  hurtK() { return [1.15, 1, .8][this.med()] * (this.cnt('clinic') ? .85 : 1) * (this.aidOk() ? 1 : 1.2); },
+  hurtK() { return [1.15, 1, this.staff('nurse').some(p => p.rk && Sim.here(p)) ? .72 : .8][this.med()] * (this.cnt('clinic') ? .85 : 1) * (this.aidOk() ? 1 : 1.2); },
   hot() { const G = this.G; return DIFFS[G.diff].heat && G.mo > 4 && G.mo < 9 ? Math.max(0, 1 - this.cnt('fan') / { s: 2, m: 4, l: 8 }[G.site] * .7 - (this.cnt('water') ? .3 : 0)) : 0; },
   parts() {
     const G = this.G, l = [], n = Math.max(1, G.staff.length); const add = (k, v) => Math.abs(v) >= .5 && l.push([k, v]); let d = 0, f = 0;
@@ -62,7 +89,7 @@ const Wel = {
     L.push({ r: 'qa', need: qs * S, have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
     L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.max(1, ln) * S, have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
     L.push({ r: 'sales', need: Math.max({ s: 1, m: 2, l: 3 }[G.site], S), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
-    if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil(G.staff.length / 60)), have: have('cook'), why: '一位廚師最多煮 60 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
+    if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
   },
   /* ---------- 面試 ---------- */
   cand(p) { p.exp = Sim.clamp(Math.round((p.sk - .78) * 24 + Sim.rr(-2, 3)), 0, 18); p.nf = Sim.rnd() < .3 ? 1 : 0; p.min = Math.max(this.G.mw, Sim.round(p.w * Sim.rr(.9, 1), 500)); p.q = {}; return p; },
@@ -70,9 +97,9 @@ const Wel = {
   left() { const G = this.G; return G.ref.d === G.day ? 5 - G.ref.n : 5; },
   ask(c, k) { if (c.q[k] || Object.keys(c.q).length >= DIFFS[this.G.diff].iv) return; c.q[k] = 1; },
   ans(c, k) {
-    if (k === 'op') { const e = Math.round(c.sk * 100); return e >= 105 ? `動作很熟，速度和品質都好。評估熟練度 ${e}` : e >= 92 ? `做得順，偶爾停下來想。評估熟練度 ${e}` : `動作生疏，要人帶一陣子。評估熟練度 ${e}`; }
-    if (k === 'why') return { steady: '「公司搬遠了，我想找離家近的，做久一點。」', lazy: '「上一間管太嚴，一直盯著我，很煩。」', quick: '「原本的工作學不到新東西，我想多學幾種機台。」', frail: '「前陣子身體不太好，請了不少假。」', loyal: '「老闆退休收掉了，我在那裡做了很多年。」', hot: '「跟主管吵了一架，我就不做了。」' }[c.tr] + `　研判：${TRAITS[c.tr]}`;
-    if (k === 'ot') return c.nf ? '「我要接小孩，沒辦法常加班。」加班時士氣會掉比較快' : '「可以，趕貨的時候我都能配合。」';
+    if (k === 'op') { const e = Math.round(c.sk * 100); const q = IVR[c.role][c.id % IVR[c.role].length]; return q[e >= 105 ? 1 : e >= 92 ? 2 : 3] + `　評估熟練度 ${e}`; }
+    if (k === 'why') return { steady: '「公司搬遠了，我想找離家近的，做久一點。」', lazy: '「上一間管太嚴，一直盯著我，很煩。」', quick: '「原本的工作學不到新東西，' + ({ op: '我想多學幾種機台。', tech: '我想多修幾種機台。', cook: '我想學做大量的餐。', nurse: '我想多學職場的健康管理。' }[c.role] || '我想多接觸一點不一樣的工作。') + '」', frail: '「前陣子身體不太好，請了不少假。」', loyal: '「老闆退休收掉了，我在那裡做了很多年。」', hot: '「跟主管吵了一架，我就不做了。」' }[c.tr] + `　研判：${TRAITS[c.tr]}`;
+    if (k === 'ot') return c.nf ? '' + ((IVOT[c.role] || [])[2] || '「我要接小孩，沒辦法常加班。」') + '加班時士氣會掉比較快' : (IVOT[c.role] || [])[1] || '「可以，趕貨的時候我都能配合。」';
     return `最低 ${nf(c.min)} 元，他希望 ${nf(c.w)} 元`;
   },
   /* 低於期望薪水的邀約，不一定會來 */
@@ -124,4 +151,4 @@ const SUGS = {
   party: { t: '好久沒有一起吃飯了', x: '新來的人都還不認識，想找個機會聚一聚。', ok: G => G.day > 25 && !(G.day - G.acts.dinner < 80), c: G => ACTS.dinner.c * G.staff.length, f: G => { G.acts.dinner = G.day; G.fun = Math.min(26, G.fun + 8); all_(G, p => p.mo = Math.min(100, p.mo + 5)); return '辦了一次部門聚餐'; }, e: '每人約 650 元，大家會熟一點' },
   aid: { t: '現場沒有人會急救', x: '上次有人割傷，大家都不知道怎麼處理。', ok: () => !Wel.aidOk(), c: pay_, f: () => '答應了。到「福利 > 健康」派人受訓', go: 'crew:wel', e: '每人受訓 3,000 元。法規規定每一班至少 1 位', p: 2.5 }
 };
-if (typeof module !== 'undefined') Object.assign(globalThis, { Wel, SUGS, ACTS, MOOD, IVQ, FAC, DECO, nf: v => Math.round(v).toLocaleString(), wan: v => (v / 1e4).toFixed(1) + ' 萬' });
+if (typeof module !== 'undefined') Object.assign(globalThis, { Wel, SUGS, ACTS, MOOD, IVQ, IVR, ivq, FAC, DECO, nf: v => Math.round(v).toLocaleString(), wan: v => (v / 1e4).toFixed(1) + ' 萬' });
