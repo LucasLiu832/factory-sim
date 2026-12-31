@@ -83,6 +83,19 @@ const View = (() => {
     const a = ATLAS[n]; if (!a || !set[a[0]]) return; const k = z / PPM / a[7], p = S(x, y, h), X = p[0] - a[5] * k, Y = p[1] - a[6] * k, w = a[3] * k, hh = a[4] * k; if (X > W || Y > H || X + w < 0 || Y + hh < 0) return;
     if (al !== 1) cx.globalAlpha = al; cx.drawImage(set[a[0]], a[1], a[2], a[3], a[4], X, Y, w, hh); if (al !== 1) cx.globalAlpha = 1;
   }
+  /* 機台動作：開動時換成影格，圖檔用到才下載；還沒好就先用靜止的圖 */
+  const an_ = {}, hole = {}, ani = i => { const m = an_[i]; if (m === undefined) { an_[i] = 0; const q = new Image(); q.onload = () => { an_[i] = q; Power.wake(200); }; q.onerror = () => { an_[i] = undefined; }; q.src = `img/n_${ANIS[i]}.webp`; } return m || 0; };
+  function mach(o, c) {
+    const n = name(o), A = ANI[n], a = ATLAS[n]; if (!A || o._mt === undefined || !a || !sheets[a[0]]) return spr(n, c[0], c[1]);
+    const k = z / PPM, p = S(c[0], c[1]), X = p[0] - a[5] * k, Y = p[1] - a[6] * k; if (X > W || Y > H || X + a[3] * k < 0 || Y + a[4] * k < 0) return; const f = Math.floor((o._mt / A[0] % 1) * 16), q = A[1];
+    for (const g of A[2]) for (const e of [g[4][f], g[5], g[6]]) if (e && !ani(e[0])) return spr(n, c[0], c[1]);
+    let h = hole[n]; if (!h) { h = hole[n] = document.createElement('canvas'); h.width = a[3]; h.height = a[4]; const x = h.getContext('2d'); x.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], 0, 0, a[3], a[4]); x.globalCompositeOperation = 'destination-out'; for (const g of A[2]) { const e = g[5]; x.drawImage(ani(e[0]), e[1], e[2], Math.round(g[2] * q), Math.round(g[3] * q), a[5] + g[0], a[6] + g[1], g[2], g[3]); } }
+    cx.drawImage(h, X, Y, a[3] * k, a[4] * k); for (const g of A[2]) for (const e of [g[4][f], g[6]]) if (e) cx.drawImage(ani(e[0]), e[1], e[2], Math.round(g[2] * q), Math.round(g[3] * q), p[0] + g[0] * k, p[1] + g[1] * k, g[2] * k, g[3] * k);
+  }
+  let puff = null; function fxs(o, add) {
+    if (!o._run || o._mt === undefined) return; if (!puff) { puff = document.createElement('canvas'); puff.width = puff.height = 64; const x = puff.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(240,244,247,1)'); g.addColorStop(.5, 'rgba(240,244,247,.5)'); g.addColorStop(1, 'rgba(240,244,247,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+    Mot.fx((EQ[o.t].sp || o.t).replace(/\d$/, ''), o._mt, o.id, (x, y, h, r, cl, a, ad) => { if (ad !== add) return; const w = Layout.local(o, [x, y]); if (ad) return glow(w[0], w[1], h, `rgba(${cl.map(v => Math.round(v * 255)).join()},${a.toFixed(2)})`, r * 2); const p = S(w[0], w[1], h), R = r * z; cx.globalAlpha = a; cx.drawImage(puff, p[0] - R, p[1] - R, R * 2, R * 2); cx.globalAlpha = 1; });
+  }
   function name(o) {
     const G = Sim.G; switch (o.t) {
       case 'saw': case 'cnc': case 'qc': case 'pack': case 'weld': case 'imm': return (EQ[o.t].sp || o.t) + (o.lv || 1) + '_' + o.r;
@@ -125,6 +138,7 @@ const View = (() => {
     }
     for (const k of agents.keys()) if (!live.has(k)) agents.delete(k);
     for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !o._nl && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
+    const on_ = G.objs.some(o => o._run && EQ[o.t].st !== undefined); for (const o of G.objs) if (o.t === 'crush' || o.t === 'pell') o._run = on_ && G.open && !(o.down > 0);
   }
   function roam(a) { const g = Sim.A.g; if (a.p.role === 'clean') { const l = Sim.G.cl.sp; if (a.sp && l.some(s => s.id === a.sp)) Ops.sweep(a.sp); a.sp = 0; const q = l.filter(s => ![...agents.values()].some(b => b !== a && b.sp === s.id)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (q) { a.sp = q.id; go(a, q.x, q.y, 1); a.wait = 9; if (a.path.length) { const p = a.path[a.path.length - 1], b = a.path.length > 1 ? a.path[a.path.length - 2] : [a.x, a.y], d = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1; p[0] -= (p[0] - b[0]) / d * Math.min(d, 1.3); p[1] -= (p[1] - b[1]) / d * Math.min(d, 1.3); } return; } } for (let k = 0; k < 20; k++) { const i = Math.floor(Math.random() * g.walk.length); if (g.walk[i] === 1 || g.walk[i] === Math.fround(.72)) { const p = cxy(i); go(a, p[0] + a.jx, p[1] + a.jy); return; } } }
   /* 搬運：每一趟都有起點和終點。原料倉庫→料架→第一站，包裝→成品區→成品倉庫；卸完貨先接附近的下一趟，沒有才空車回去 */
@@ -149,6 +163,7 @@ const View = (() => {
   /* 操作員偶爾沿著機台走幾步去看一眼，再走回來 */
   function stroll(a, o) { const q = Layout.local(o, EQ[o.t].ops[Math.max(0, (o.ops || []).indexOf(a.p.id))] || [0, 0]), r = wrect(o), s = (Math.random() < .5 ? -1 : 1) * (.9 + Math.random() * 1.3), v = o.r % 2 ? [s, 0] : [0, s], x = a.x + v[0], y = a.y + v[1], g = Sim.A.g; if (!inHall({ x, y }) || !g.walk[cell(x, y)] || o.r % 2 && (x < r[0] || x > r[2]) || !(o.r % 2) && (y < r[1] || y > r[3])) return; for (const p of order) if (p.o !== o && x > p.r[0] - .25 && x < p.r[2] + .25 && y > p.r[1] - .25 && y < p.r[3] + .25) return; a.home = [a.x, a.y]; a.path = [[x, y]]; a.away = 5 + Math.random() * 5; }
   function step(dt, sp) {
+    if (sp && Sim.G) { const q = dt * Math.min(1.7, Math.sqrt(sp)); for (const o of Sim.G.objs) if (o._run) o._mt = (o._mt ?? o.id * 1.37 % 7) + q; }
     t += dt * Math.min(1, sp ? 1 : 0); if (!sp) return; const v = 1.55 * Math.min(2.6, .7 + sp * .5); for (const d of drops) d.t -= dt; if (drops.length && drops[0].t <= 0) drops.shift();
     for (const a of agents.values()) {
       if (a.rev > 0) { const f = a.dir * Math.PI / 4, m = v * dt; a.rev -= m; a.x -= Math.cos(f) * m; a.y -= Math.sin(f) * m; a.mv = 1; continue; }
@@ -201,10 +216,11 @@ const View = (() => {
     for (const q of edit ? edit.t ? [edit] : edit.gh || [] : []) if (body(q.t)) { const r = wrect(q); mv.push({ g: q, r, d: depth((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }); }
     const slots = order.map(() => []), end = []; for (const m of mv) { let i = 0; for (; i < order.length; i++) { const q = order[i]; if (q.o.id === hid) continue; if (ROOM.includes(q.o.t) && !m.g) { if (after(m.r, q.r) < 0 && !(m.r[0] > q.r[0] && m.r[2] < q.r[2] && m.r[1] > q.r[1] && m.r[3] < q.r[3])) break; continue; } if (after(m.r, q.r) < 0) break; } (i < order.length ? slots[i] : end).push(m); }
     const mo = l => { l.sort((a, b) => a.d - b.d); for (const m of l) m.g ? (() => { const c = Layout.center(m.g); spr(name(m.g), c[0], c[1], .12, .85); })() : m.f ? spr('fk0' + (m.f.o.r * 2 + 6) % 8, m.c[0], m.c[1] - .1) : man(m.a); };
-    for (let i = 0; i < order.length; i++) { if (slots[i].length) mo(slots[i]); const o = order[i].o; if (o.id === hid) continue; const c = Layout.center(o); spr(name(o), c[0], c[1]); if (isW(o)) spr('wr' + (o._run ? Math.floor(t * 5 + o.id * 3) % 8 : 0) + '_' + o.r, c[0], c[1]); if (o.t === 'conv') belt(o, c); } mo(end);
+    for (let i = 0; i < order.length; i++) { if (slots[i].length) mo(slots[i]); const o = order[i].o; if (o.id === hid) continue; const c = Layout.center(o); mach(o, c); if (isW(o)) spr('wr' + (o._run ? Math.floor(t * 5 + o.id * 3) % 8 : 0) + '_' + o.r, c[0], c[1]); if (o.t === 'conv') belt(o, c); } mo(end);
     if (!floor) for (const k of trucks) { spr('truck', k.x, k.y, -.65); decal(k); }
-    /* 燈號與火花 */
-    cx.globalCompositeOperation = 'lighter'; for (const { o } of order) { const L = lamp(o.t); if (!L || o.id === hid) continue; const p = Layout.local(o, L), c = !G.open ? 'rgba(120,120,120,.5)' : o.down > 0 ? 'rgba(255,60,30,.95)' : o._run ? 'rgba(60,255,120,.8)' : 'rgba(255,170,30,.9)'; glow(p[0], p[1], L[2], c, o.down > 0 ? .75 + .25 * Math.sin(t * 6) : .42); if (isW(o) && o._run && Math.sin(t * 23 + o.id * 5) + Math.sin(t * 7.3 + o.id) > .9) { const q = Layout.local(o, [.45, .1]); glow(q[0], q[1], 1.05, 'rgba(170,215,255,.95)', 1.1); } } cx.globalCompositeOperation = 'source-over';
+    /* 蒸氣、燈號與火花 */
+    for (const { o } of order) if (o.id !== hid) fxs(o, 0);
+    cx.globalCompositeOperation = 'lighter'; for (const { o } of order) { if (o.id !== hid) fxs(o, 1); const L = lamp(o.t); if (!L || o.id === hid) continue; const p = Layout.local(o, L), c = !G.open ? 'rgba(120,120,120,.5)' : o.down > 0 ? 'rgba(255,60,30,.95)' : o._run ? 'rgba(60,255,120,.8)' : 'rgba(255,170,30,.9)'; glow(p[0], p[1], L[2], c, o.down > 0 ? .75 + .25 * Math.sin(t * 6) : .42); if (isW(o) && o._run && Math.sin(t * 23 + o.id * 5) + Math.sin(t * 7.3 + o.id) > .9) { const q = Layout.local(o, [.45, .1]); glow(q[0], q[1], 1.05, 'rgba(170,215,255,.95)', 1.1); } } cx.globalCompositeOperation = 'source-over';
     if (!edit && !floor) badges(); if (!grade) { grade = cx.createRadialGradient(W / 2, H * .42, Math.min(W, H) * .25, W / 2, H * .45, Math.max(W, H) * .75); grade.addColorStop(0, 'rgba(255,236,205,1)'); grade.addColorStop(1, 'rgba(118,122,140,1)'); }
     cx.globalCompositeOperation = 'multiply'; cx.fillStyle = grade; cx.fillRect(0, 0, W, H); if (G.hour >= 9 && G.open) { cx.fillStyle = 'rgba(176,182,215,1)'; cx.fillRect(0, 0, W, H); } cx.globalCompositeOperation = 'source-over';
     if (G.flags.storm) { cx.strokeStyle = 'rgba(190,210,230,.35)'; cx.lineWidth = 1; cx.beginPath(); for (let i = 0; i < 90; i++) { const x = (i * 97 + t * 400) % (W + 80) - 40, y = (i * 211 + t * 900) % H; cx.moveTo(x, y); cx.lineTo(x - 6, y + 22); } cx.stroke(); }
