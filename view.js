@@ -2,9 +2,9 @@
 /* 廠區畫面：把算好圖的素材依前後順序畫在 canvas 上 */
 const View = (() => {
   const RX = [.8192, .5736], UP = [-.3838, .5481, .7431];
-  const BODY = { saw: [-.8, -1.7, .85, 1.8], cnc: [-1.7, -2.3, .55, 2], weld: [-1.9, -1.9, 1.5, 1.9], qc: [-.7, -1.55, .35, 1.55], pack: [-.5, -2.9, .5, 2.9], rack: [-.6, -1.9, .6, 1.9], brk: [-2.9, -2.9, 2.9, 2.9], cant: [-3.9, -2.9, 3.9, 2.9], conv: [-.5, -1, .5, 1], store: [-.6, -.6, .6, .6], fork: [-.6, 1.4, .6, 1.9], office: [-2.95, -2.95, 2.95, 2.95], clinic: [-2.95, -2.95, 2.95, 2.95], kitchen: [-2.95, -1.95, 2.95, 1.95], shop: [-2.95, -1.95, 2.95, 1.95], vend: [-.45, -.5, .45, .5], snack: [-.45, -.5, .45, .5], water: [-.35, -.4, .35, .4], fan: [-.4, -.45, .4, .45], pot: [-.35, -.35, .35, .35], sofa: [-.8, -1.8, .8, 1.8], fish: [-.4, -.7, .4, .7], board: [-.3, -.8, .3, .8], panel: [-.35, -.8, .65, .8], comp: [-.65, -1.3, .65, 1.6], tower: [-.8, -.8, .8, .8] }, ROOM = ['brk', 'cant', 'clinic', 'kitchen', 'office', 'shop'];
+  const BODY = { saw: [-.8, -1.7, .85, 1.8], cnc: [-1.7, -2.3, .55, 2], weld: [-1.9, -1.9, 1.5, 1.9], qc: [-.7, -1.55, .35, 1.55], pack: [-.5, -2.9, .5, 2.9], rack: [-.6, -1.9, .6, 1.9], brk: [-2.9, -2.9, 2.9, 2.9], wc: [-1.95, -1.95, 1.95, 1.95], cant: [-3.9, -2.9, 3.9, 2.9], conv: [-.5, -1, .5, 1], store: [-.6, -.6, .6, .6], fork: [-.6, 1.4, .6, 1.9], office: [-2.95, -2.95, 2.95, 2.95], clinic: [-2.95, -2.95, 2.95, 2.95], kitchen: [-2.95, -1.95, 2.95, 1.95], shop: [-2.95, -1.95, 2.95, 1.95], vend: [-.45, -.5, .45, .5], snack: [-.45, -.5, .45, .5], water: [-.35, -.4, .35, .4], fan: [-.4, -.45, .4, .45], pot: [-.35, -.35, .35, .35], sofa: [-.8, -1.8, .8, 1.8], fish: [-.4, -.7, .4, .7], board: [-.3, -.8, .3, .8], panel: [-.35, -.8, .65, .8], comp: [-.65, -1.3, .65, 1.6], tower: [-.8, -.8, .8, .8] }, ROOM = ['brk', 'wc', 'cant', 'clinic', 'kitchen', 'office', 'shop'];
   const LAMP = { cnc: [-.74, 1.46, 2.95], saw: [-.45, .35, 2.15], weld: [1.8, 1.8, 2.2] };
-  const HGT = { cnc: 2.6, saw: 1.8, weld: 1.9, qc: 1.7, pack: 1.6, rack: 3.6, brk: 1.2, cant: 1.2, conv: .9, store: 1.2, fork: 1.3, office: 1.2, clinic: 1.2, kitchen: 1.2, shop: 1.2, vend: 1.9, snack: 1.9, water: 1.3, fan: 1.8, pot: 1.4, sofa: .9, fish: 1.4, board: 1.8, panel: 2.1, comp: 1.7, tower: 1.7 };
+  const HGT = { cnc: 2.6, saw: 1.8, weld: 1.9, qc: 1.7, pack: 1.6, rack: 3.6, brk: 1.2, wc: 1.9, cant: 1.2, conv: .9, store: 1.2, fork: 1.3, office: 1.2, clinic: 1.2, kitchen: 1.2, shop: 1.2, vend: 1.9, snack: 1.9, water: 1.3, fan: 1.8, pot: 1.4, sofa: .9, fish: 1.4, board: 1.8, panel: 2.1, comp: 1.7, tower: 1.7 };
   const body = t => { const I = IW(); return I.body && I.body[t] || BODY[t]; }, lamp = t => { const I = IW(); return I.eq ? I.lamp[t] : LAMP[t]; }, hgt = t => { const I = IW(); return I.hgt && I.hgt[t] || HGT[t]; };
   const IMMP = [[1.55, 2.9]];
   let floor = 0, cv, cx, W, H, dpr, z = 24, ox = 0, oy = 0, sheets = [], order = [], agents = new Map(), trucks = [], t = 0, sparks = 0, flow = false, edit = null, grade = null, fk = [];
@@ -114,7 +114,7 @@ const View = (() => {
   function sync() {
     const G = Sim.G, live = new Set(); let li = 0; const nf = G.objs.filter(o => o.t === 'fork'); fk = nf.map(o => ({ o, used: false }));
     for (const p of G.staff) {
-      if (!Sim.on(p) || p.role === 'sales' || G.flags.storm || !G.open) continue; live.add(p.id); let a = agents.get(p.id);
+      if (!Sim.on(p) || p.role === 'sales' || p.role === 'adm' || p.role === 'buy' || G.flags.storm || !G.open) continue; live.add(p.id); let a = agents.get(p.id);
       if (!a) { const d = Sim.A.doors[0] || { x: SITES[G.site].w >> 1, y: 0 }; a = { p, x: d.x * 2 + 1, y: d.y * 2 + 1, path: [], dir: 2, ph: Math.random() * 6, jx: (Math.random() - .5) * .7, jy: (Math.random() - .5) * .7, wait: 0, goal: '', fresh: 1 }; agents.set(p.id, a); }
       a.p = p; a.fork = p.role === 'logi' && li < nf.length; if (p.role === 'logi') { if (a.fork) fk[li].used = true; li++; }
       if (p.role === 'op' || p.role === 'qa') {
@@ -125,21 +125,48 @@ const View = (() => {
     for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
   }
   function roam(a) { const g = Sim.A.g; for (let k = 0; k < 20; k++) { const i = Math.floor(Math.random() * g.walk.length); if (g.walk[i] === 1 || g.walk[i] === Math.fround(.72)) { const p = cxy(i); go(a, p[0] + a.jx, p[1] + a.jy); return; } } }
-  function haul(a) { const L = Sim.A.legs; if (!L.length) return roam(a); const l = L[Math.floor(Math.random() * L.length)], p = l.paths[Math.floor(Math.random() * l.paths.length)]; const s = cxy(p[0]), e = cxy(p[p.length - 1]); go(a, s[0], s[1]); a.next = e; a.load = 0; }
+  /* 搬運：每一趟都有起點和終點。原料倉庫→料架→第一站，包裝→成品區→成品倉庫；卸完貨先接附近的下一趟，沒有才空車回去 */
+  let drops = [], cnt = {}; const VX = [[-1, 0], [1, 0], [0, -1], [0, 1]], inHall = a => { const D = SITES[Sim.G.site]; return a.x > .2 && a.y > .2 && a.x < D.w * 2 - .2 && a.y < D.h * 2 - .2; };
+  const legKind = (i, n) => i < 2 ? 'raw' : i >= n - 2 ? 'fg' : 'wip';
+  function haul(a) {
+    const G = Sim.G, L = Sim.A.legs, n = L.length; if (!n) return roam(a); const any = fk.some(f => f.used), c = [], lo = Math.min(...L.map((l, i) => cnt[i] || 0));
+    L.forEach((l, i) => { const k = legKind(i, n); if (!l.paths.length || (a.fork ? k === 'wip' : any && k !== 'wip') && n > 4) return; if (k === 'raw' && G.raw < 1 || k === 'fg' && (l.a === '成品區' ? G.fg < 1 : !G.objs.some(o => o.t === 'pack' && o._run)) || k === 'wip' && !G.objs.some(o => o._run)) return; const p = l.paths[Math.floor(Math.random() * l.paths.length)], q = cxy(p[0]); c.push({ l, k, p, d: Math.hypot(q[0] - a.x, q[1] - a.y) + 9 * ((cnt[i] || 0) - lo) + Math.random() * 5, i }); });
+    if (!c.length) return a.fork ? park(a) : roam(a); c.sort((x, y) => x.d - y.d); const j = c[0]; cnt[j.i] = Math.max(cnt[j.i] || 0, Math.max(...c.map(x => cnt[x.i] || 0)) - 2) + 1; a.job = { k: j.k, s: door(j.l.a, j.p[0]) || cxy(j.p[0]), e: door(j.l.b, j.p[j.p.length - 1]) || cxy(j.p[j.p.length - 1]), st: 0 }; a.job.so = a.job.s.o; a.job.eo = a.job.e.o; a.idle = 0; a.job.si = cxy(j.p[0]); a.job.ei = cxy(j.p[j.p.length - 1]); leg_(a, a.job.si, a.job.so && a.job.s);
+  }
+  /* 倉庫門：車子真的開過門，進到倉庫裡面裝卸 */
+  function door(n, i) { const t = n === '原料倉庫' ? 'wraw' : n === '成品倉庫' ? 'wfg' : 0; if (!t) return null; const d = Sim.A.doors.find(d => d.t === t && d.i === i) || Sim.A.doors.find(d => d.t === t); if (!d || d.e === undefined) return null; const v = VX[d.e], p = [d.x * 2 + 1 + v[0] * 4.2, d.y * 2 + 1 + v[1] * 4.2]; p.o = 1; return p; }
+  function leg_(a, inside, out) { if (!inHall(a)) { const D = SITES[Sim.G.site], q = [Sim.clamp(a.x, 1, D.w * 2 - 1), Sim.clamp(a.y, 1, D.h * 2 - 1)], x = a.x, y = a.y; a.x = q[0]; a.y = q[1]; go(a, inside[0], inside[1]); a.x = x; a.y = y; a.path.unshift(q); } else go(a, inside[0], inside[1]); if (out) { a.path[a.path.length - 1] = inside.slice(); a.path.push([out[0], out[1]]); } }
+  function park(a) { const f = fk.find(f => f.used) || fk[0]; if (!f || a.idle) return; a.idle = 1; const c = Layout.center(f.o); go(a, c[0], c[1]); a.wait = 6; }
+  function work(a, dt) {
+    const j = a.job; a.jt = (a.jt || 0) + dt; const T = a.fork ? 2.6 : 1.8, f = a.dir * Math.PI / 4, u = Math.min(1, a.jt / T);
+    if (j.st === 0) { if (a.jt > T * .4) { a.load = j.k; a.lz = Math.min(.12, (u - .4) / .5 * .12); } if (u < 1) return; a.lz = .12; j.st = 1; a.jt = 0; leg_(a, j.ei, j.eo && j.e); }
+    else { a.lz = .12 * (1 - Math.min(1, u / .6)); if (u < .7) return; if (inHall(a) && a.fork) { drops.push({ k: j.k, x: a.x + 1.05 * Math.cos(f), y: a.y + 1.05 * Math.sin(f), a: f, t: 16 }); if (drops.length > 8) drops.shift(); } a.load = 0; a.jt = 0; a.job = null; a.wait = .3; if (a.fork) a.rev = inHall(a) ? 1.1 : 0; }
+  }
+  /* 沒有固定機台的人，站在最近的設備旁邊記錄 */
+  function face(a) { let b = null, bd = 6; for (const o of Sim.G.objs) if (!o.f && EQ[o.t].st !== undefined) { const c = Layout.center(o), d = Math.hypot(c[0] - a.x, c[1] - a.y); if (d < bd) { bd = d; b = c; } } if (b) { a.dir = ((Math.round(Math.atan2(b[1] - a.y, b[0] - a.x) / (Math.PI / 4)) % 8) + 8) % 8; a.act = a.p.role === 'tech' || a.p.role === 'mgr' || a.p.role === 'qa' ? 'tablet' : 'idle'; } else a.act = 'idle'; if (a.p.slack) a.act = 'phone'; }
+  /* 操作員偶爾沿著機台走幾步去看一眼，再走回來 */
+  function stroll(a, o) { const q = Layout.local(o, EQ[o.t].ops[Math.max(0, (o.ops || []).indexOf(a.p.id))] || [0, 0]), r = wrect(o), s = (Math.random() < .5 ? -1 : 1) * (.9 + Math.random() * 1.3), v = o.r % 2 ? [s, 0] : [0, s], x = a.x + v[0], y = a.y + v[1], g = Sim.A.g; if (!inHall({ x, y }) || !g.walk[cell(x, y)] || o.r % 2 && (x < r[0] || x > r[2]) || !(o.r % 2) && (y < r[1] || y > r[3])) return; for (const p of order) if (p.o !== o && x > p.r[0] - .25 && x < p.r[2] + .25 && y > p.r[1] - .25 && y < p.r[3] + .25) return; a.home = [a.x, a.y]; a.path = [[x, y]]; a.away = 5 + Math.random() * 5; }
   function step(dt, sp) {
-    t += dt * Math.min(1, sp ? 1 : 0); if (!sp) return; const v = 1.55 * Math.min(2.6, .7 + sp * .5);
+    t += dt * Math.min(1, sp ? 1 : 0); if (!sp) return; const v = 1.55 * Math.min(2.6, .7 + sp * .5); for (const d of drops) d.t -= dt; if (drops.length && drops[0].t <= 0) drops.shift();
     for (const a of agents.values()) {
+      if (a.rev > 0) { const f = a.dir * Math.PI / 4, m = v * dt; a.rev -= m; a.x -= Math.cos(f) * m; a.y -= Math.sin(f) * m; a.mv = 1; continue; }
+      a.cart = !a.fork && a.p.role === 'logi' ? 1 : 0;
       if (a.path.length) {
-        const [x, y] = a.path[0], dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), m = v * dt * (a.fork ? 1.7 : 1); if (d <= m) { a.x = x; a.y = y; a.path.shift(); } else { a.x += dx / d * m; a.y += dy / d * m; a.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; } a.ph += dt * v * 4.2; a.mv = 1; continue;
+        const [x, y] = a.path[0], dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), m = v * dt * (a.fork ? 1.7 : 1); if (d <= m) { a.x = x; a.y = y; a.path.shift(); } else { a.x += dx / d * m; a.y += dy / d * m; a.an = Math.atan2(dy, dx); a.dir = ((Math.round(a.an / (Math.PI / 4)) % 8) + 8) % 8; } a.ph += dt * v * 4.2; a.mv = 1; a.act = ''; continue;
       }
-      a.mv = 0; if (a.obj && (a.p.at === a.obj.id || a.goal.startsWith('fix'))) { const o = a.obj, k = a.goal.startsWith('fix') ? 0 : (o.ops || []).indexOf(a.p.id), f = o.t === 'pack' && k === 1 ? 0 : o.t === 'pack' ? 4 : 4; a.dir = (f + o.r * 2) % 8; continue; }
-      if (a.p.role === 'logi') { if (a.next) { const n = a.next; a.next = null; a.load = 1; go(a, n[0], n[1]); } else if ((a.wait -= dt) <= 0) { a.wait = .4; haul(a); } } else if ((a.wait -= dt) <= 0) { a.wait = 2 + Math.random() * 6; roam(a); }
+      a.mv = 0; if (a.obj && (a.p.at === a.obj.id || a.goal.startsWith('fix'))) {
+        const o = a.obj, fx = a.goal.startsWith('fix'), k = fx ? 0 : (o.ops || []).indexOf(a.p.id), f = o.t === 'pack' && k === 1 ? 0 : 4; a.dir = (f + o.r * 2) % 8;
+        if (a.home && (a.away -= dt) <= 0) { a.path = [a.home]; a.home = null; a.tk = 16 + Math.random() * 20; continue; }
+        a.act = fx ? 'fix' : a.p.slack ? 'phone' : !o._run ? 'idle' : a.home ? 'tablet' : o.t === 'pack' ? 'pack' : o.t === 'qc' ? 'qc' : (a.p.id + Math.floor(t / 26)) % 2 ? 'panel' : 'tend';
+        if (!fx && !a.home && o._run && o.t !== 'pack' && o.t !== 'qc') { a.tk = (a.tk ?? 6 + Math.random() * 18) - dt; if (a.tk <= 0) { a.tk = 14; stroll(a, o); } } continue;
+      }
+      if (a.home) a.home = null; if (a.p.role === 'logi') { a.act = a.cart ? 'push' : ''; if (a.job) work(a, dt); else if ((a.wait -= dt) <= 0) { a.wait = .4; haul(a); } } else { if (!a.act) face(a); if ((a.wait -= dt) <= 0) { a.wait = 5 + Math.random() * 9; roam(a); } }
     }
     for (const k of trucks) { if (k.leave) { k.v = Math.min(9, k.v + dt * 5); k.y -= k.v * dt; if (k.y < -34) { k.leave = 0; k.y = -34; k.v = 9; k.in = 1; } } else if (k.in) { const d = -5.4 - k.y; k.y += Math.max(.5, Math.min(9, d * .9)) * dt; if (d < .1) { k.y = -5.4; k.in = 0; } } }
   }
   function depart() { const k = trucks.find(k => !k.leave && !k.in); if (k) { k.leave = 1; k.v = 0; } }
-  function reset() { agents.clear(); trucks = []; rebuild(); }
-  function rebuild() { Sim.relayout(); sort(); for (const a of agents.values()) { if (a.obj && a.obj.f === 9) a.obj = null; a.goal = ''; a.path = []; a.next = null; } if (Sim.G.open) Sim.assign(); sync(); }
+  function reset() { agents.clear(); trucks = []; drops = []; cnt = {}; rebuild(); }
+  function rebuild() { Sim.relayout(); sort(); for (const a of agents.values()) { if (a.obj && a.obj.f === 9) a.obj = null; a.goal = ''; a.path = []; a.job = null; a.load = 0; a.home = null; a.rev = 0; if (!inHall(a)) { const D = SITES[Sim.G.site]; a.x = Sim.clamp(a.x, 1, D.w * 2 - 1); a.y = Sim.clamp(a.y, 1, D.h * 2 - 1); } } if (Sim.G.open) Sim.assign(); sync(); }
 
   /* ---------- 繪製 ---------- */
   function quad(x0, y0, x1, y1, fill, line) { const p = [S(x0, y0), S(x1, y0), S(x1, y1), S(x0, y1)]; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (line) { cx.strokeStyle = line; cx.stroke(); } }
@@ -154,7 +181,7 @@ const View = (() => {
     if (flow || edit && edit.flow) drawFlow();
     if (edit && edit.t) { const [w, h] = Layout.size(edit); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) quad((edit.x + i) * 2 + .06, (edit.y + j) * 2 + .06, (edit.x + i) * 2 + 1.94, (edit.y + j) * 2 + 1.94, edit.bad ? 'rgba(240,90,50,.5)' : 'rgba(40,205,165,.42)'); if (edit.from) { const f = edit.from, [a, b] = Layout.size(f); cx.setLineDash([6, 5]); cx.lineWidth = 2; quad(f.x * 2 + .1, f.y * 2 + .1, (f.x + a) * 2 - .1, (f.y + b) * 2 - .1, null, '#FF8A66'); cx.setLineDash([]); } }
     /* 人和車插入固定物件之間 */
-    const mv = []; if (!floor) for (const a of agents.values()) mv.push({ a, r: [a.x - .28, a.y - .28, a.x + .28, a.y + .28], d: depth(a.x, a.y) }); if (!floor) for (const f of fk) if (!f.used) { const c = Layout.center(f.o); mv.push({ f, c, r: [c[0] - .8, c[1] - 1.4, c[0] + .8, c[1] + 1.2], d: depth(c[0], c[1]) }); }
+    const mv = []; if (!floor) for (const a of agents.values()) if (inHall(a)) mv.push({ a, r: [a.x - .28, a.y - .28, a.x + .28, a.y + .28], d: depth(a.x, a.y) }); if (!floor) for (const f of fk) if (!f.used) { const c = Layout.center(f.o); mv.push({ f, c, r: [c[0] - .8, c[1] - 1.4, c[0] + .8, c[1] + 1.2], d: depth(c[0], c[1]) }); }
     if (edit && edit.t && body(edit.t)) { const r = wrect(edit); mv.push({ g: 1, r, d: depth((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }); }
     const slots = order.map(() => []), end = []; for (const m of mv) { let i = 0; for (; i < order.length; i++) { const q = order[i]; if (q.o.id === hid) continue; if (ROOM.includes(q.o.t) && !m.g) { if (after(m.r, q.r) < 0 && !(m.r[0] > q.r[0] && m.r[2] < q.r[2] && m.r[1] > q.r[1] && m.r[3] < q.r[3])) break; continue; } if (after(m.r, q.r) < 0) break; } (i < order.length ? slots[i] : end).push(m); }
     const mo = l => { l.sort((a, b) => a.d - b.d); for (const m of l) m.g ? (() => { const c = Layout.center(edit); spr(name(edit), c[0], c[1], .12, .9); })() : m.f ? spr('fk0' + (m.f.o.r * 2 + 6) % 8, m.c[0], m.c[1] - .1) : man(m.a); };
@@ -190,7 +217,7 @@ const View = (() => {
   const box = (o, c, f) => { const [w, h] = Layout.size(o); cx.lineWidth = 2; quad(o.x * 2 + .1, o.y * 2 + .1, (o.x + w) * 2 - .1, (o.y + h) * 2 - .1, f, c); };
   const isW = o => (EQ[o.t].sp || o.t) === 'weld';
   function man(a) {
-    const p = a.p; if (a.fork) { spr('fk' + (a.load && a.mv ? 1 : 0) + a.dir + '_s', a.x, a.y, 0, .55); return spr('fk' + (a.load && a.mv ? 1 : 0) + a.dir, a.x, a.y); }
+    const p = a.p; if (a.fork) { spr('fk' + (a.load ? 1 : 0) + a.dir + '_s', a.x, a.y, 0, .55); return spr('fk' + (a.load ? 1 : 0) + a.dir, a.x, a.y); }
     const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe, H = hats[CO.helmOf(p)] || sheets;
     spr(n, a.x, a.y); if (B.vest && v < 3) spr(n + '_v', a.x, a.y, 0, 1, H); if (P.gog && v < 3) spr(n + '_g', a.x, a.y, 0, 1, H); if (P.helm) spr(n + '_h', a.x, a.y, 0, 1, H);
   }
@@ -214,5 +241,5 @@ const View = (() => {
   function hit(sx, sy) { for (let i = order.length - 1; i >= 0; i--) { const { o, r } = order[i]; for (let h = 0; h <= hgt(o.t); h += .35) { const p = inv(sx, sy, h); if (p[0] > r[0] - .1 && p[0] < r[2] + .1 && p[1] > r[1] - .1 && p[1] < r[3] + .1) return o; } } const p = inv(sx, sy), x = Math.floor(p[0] / 2), y = Math.floor(p[1] / 2); return Sim.G.objs.find(o => { if ((o.f || 0) !== floor) return 0; const r = Layout.rect(o); return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }); }
   function hitMan(sx, sy) { let b = null, bd = 20; for (const a of agents.values()) { const p = S(a.x, a.y, .9), d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; b = a.p; } } return b; }
   const people = () => [...agents.values()], forks = () => fk.filter(f => !f.used).map(f => { const c = Layout.center(f.o); return [c[0], c[1] - .1, (f.o.r * 2 + 6) * Math.PI / 4]; });
-  return { gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
+  return { drops: () => drops, gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
 })();

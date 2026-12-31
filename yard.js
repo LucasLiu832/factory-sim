@@ -12,7 +12,7 @@ const YT = {
   din: { n: '進貨碼頭', w: 2, h: 4, price: 48e4, d: '材料車停這裡卸貨。後面一定要緊貼原料倉庫，不能接廠房' },
   dout: { n: '出貨碼頭', w: 2, h: 4, price: 56e4, d: '貨車停這裡裝貨。後面一定要緊貼成品倉庫，不能接廠房' },
   park: { n: '員工停車場', w: 4, h: 3, price: 46e4, d: '停車方便，遲到、請假的人比較少，也比較好招人' },
-  off: { n: '行政樓', w: 3, h: 4, lim: [2, 2], price: 420e4, d: '業務、會計、會議室都在這裡，三層樓。大一點，客戶來參觀更有信心，詢價變多' },
+  off: { n: '行政樓', w: 3, h: 4, lim: [2, 2], price: 420e4, d: '業務、人事、財務和採購都在這裡上班，三層樓。1 樓可以放食堂、廁所和休息區' },
   dry: { n: '晾片區', w: 3, h: 4, lim: [2, 2], price: 35e4, foam: 1, d: '戶外遮雨棚，四面通風。剛做好的泡沫片材放在這裡，讓丁烷散掉、厚度穩定' },
   gas: { n: '丁烷區', w: 2, h: 2, price: 38e4, foam: 1, d: '存放發泡用的丁烷鋼瓶，用管線送到片材機。易燃，要離廠房和晾片區遠一點' },
   dorm: { n: '宿舍', w: 3, h: 4, price: 380e4, d: '外地員工有地方住，離職的人變少' },
@@ -77,6 +77,7 @@ const Yard = {
     const [W, D] = LOT[G.site], a = this.rect(o, G.site); if (o.t === 'gate') { if (a[0] < 0 || a[2] > W) return '超出圍牆'; } else if (a[0] < 0 || a[1] < (o.t === 'guard' ? 0 : 1) || a[2] > W || a[3] > D) return o.y < 1 ? '大門旁邊要留車道' : '超出圍牆';
     for (const b of G.yard.o) { if (b.id === ig) continue; if (YD[b.t] && YD[b.t] === o.t) continue; const q = this.rect(b, G.site); if (a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]) return '跟' + YT[b.t].n + '重疊'; if ((o.t === 'gas' && b.t !== 'gate') || b.t === 'gas') if (a[0] <= q[2] && a[2] >= q[0] && a[1] <= q[3] && a[3] >= q[1]) return '丁烷區周圍 2 公尺內不能有東西，要空一格'; if ((YD[o.t] && b.t === 'hall' || o.t === 'hall' && YD[b.t]) && this.edge(a, q)) return '碼頭不能接廠房，貨要先進倉庫'; }
     if (YD[o.t] && !this.wh(G, o)) return YT[o.t].n + '後面要緊貼' + YT[YD[o.t]].n;
+    if (o.t === 'off' && ig && G.adm && G.objs) { const l = G.yard.o.filter(b => b.t === 'off' && b.id !== ig).concat([o]); if (l.reduce((s, b) => s + this.area(b, G.site), 0) * .82 < Adm.used(G)) return '行政樓太小，1 樓的設施會放不下'; }
     if (o.lim !== 0 && YT[o.t].lim && o.t !== 'hall' || o.t === 'hall') { const keep = G.yard.o.filter(b => b.id !== ig && b.t !== 'gate'); let c = 0; for (const b of keep.concat([o])) if (!['green', 'park', 'trans'].includes(b.t)) c += this.area(b, G.site); if (c > W * D * 16 * LAWCOV) return '建築占地超過法規上限 70%'; }
     return '';
   },
@@ -114,7 +115,7 @@ const Yard = {
     G.yard.o = keep; this.F = F0; return { bad, F, L, o };
   },
   /* 倉庫和碼頭至少各要一座 */
-  canSell(G, o) { const m = o.t === 'wraw' || o.t === 'wfg' || YD[o.t]; if (!m) return ''; if (G.yard.o.filter(q => q.t === o.t).length < 2) return '至少要有一座' + YT[o.t].n + '，' + ({ wraw: '不然材料進不來', din: '不然材料進不來' }[o.t] || '不然貨出不去'); const keep = G.yard.o; G.yard.o = keep.filter(q => q !== o).map(q => ({ ...q })); const d = this.dockfix(G); G.yard.o = keep; return d ? '先移開接在這裡的' + YT[d.t].n : ''; },
+  canSell(G, o) { if (o.t === 'off') return G.adm && Adm.offs(G).length < 2 ? '行政部門都在這裡上班，至少要有一座行政樓' : ''; const m = o.t === 'wraw' || o.t === 'wfg' || YD[o.t]; if (!m) return ''; if (G.yard.o.filter(q => q.t === o.t).length < 2) return '至少要有一座' + YT[o.t].n + '，' + ({ wraw: '不然材料進不來', din: '不然材料進不來' }[o.t] || '不然貨出不去'); const keep = G.yard.o; G.yard.o = keep.filter(q => q !== o).map(q => ({ ...q })); const d = this.dockfix(G); G.yard.o = keep; return d ? '先移開接在這裡的' + YT[d.t].n : ''; },
   /* 舊存檔：廠房不再直接對外，補上成品倉庫，碼頭改接倉庫 */
   up3(G) {
     const Y = G.yard, st = G.site, [LW, LD] = LOT[st], hall = this.hall(G); Y.v = 3; this.apply(G); const cnt = { din: 1, dout: { s: 1, m: 2, l: 3 }[st] }, dk = Y.o.filter(o => YD[o.t]); Y.o = Y.o.filter(o => !YD[o.t]); const at = t => dk.find(o => o.t === t) || hall;

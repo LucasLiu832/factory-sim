@@ -22,7 +22,7 @@ const Layout = {
         const i = y * S.w + x;
         if (o.t === 'aisle') walk[i] = mat[i] = .72;
         else if (o.t === 'conv') { walk[i] = 0; mat[i] = .15; }
-        else if (o.t === 'store' || o.t === 'brk' || o.t === 'cant' || o.t === 'fork' || o.t === 'clinic' || o.t === 'kitchen' || o.t === 'office' || o.t === 'shop') { walk[i] = 1.5; mat[i] = 1.6; }
+        else if (o.t === 'store' || o.t === 'brk' || o.t === 'wc' || o.t === 'cant' || o.t === 'fork' || o.t === 'clinic' || o.t === 'kitchen' || o.t === 'office' || o.t === 'shop') { walk[i] = 1.5; mat[i] = 1.6; }
         else walk[i] = mat[i] = 0;
       }
     }
@@ -100,11 +100,11 @@ const Layout = {
     for (const q of qs) { let m = 1e9; for (const k of ns) m = Math.min(m, Math.hypot(c(q)[0] - c(k)[0], c(q)[1] - c(k)[1])); if (m < 7) noise += (7 - m) / 7; }
     noise = qs.length ? noise / qs.length : 0;
     let rest = 99; for (const b of by('brk')) { let s = 0, n = 0; for (const k of objs) if (EQ[k.t].st !== undefined) { s += Math.hypot(c(b)[0] - c(k)[0], c(b)[1] - c(k)[1]); n++; } if (n) rest = Math.min(rest, s / n); }
-    if (all.some(o => o.f && o.t === 'brk')) rest = Math.min(rest, 18);
+    if (all.some(o => o.f === 1 && o.t === 'brk')) rest = Math.min(rest, 18); if (all.some(o => o.f === 8 && o.t === 'brk')) rest = Math.min(rest, Adm.dist(all, 'brk', 99)); const wc = Adm.dist(all, 'wc', 20);
     /* 兩組設備外緣最近的距離（公尺） */
     const gap = (A, B) => { let m = 99; for (const a of A) for (const b of B) { const p = this.rect(a), q = this.rect(b), dx = Math.max(0, p.x0 - q.x1, q.x0 - p.x1), dy = Math.max(0, p.y0 - q.y1, q.y0 - p.y1); m = Math.min(m, Math.hypot(dx, dy) * CELL); } return m; };
     const gasD = EQ.gas ? Yard.F.gasH : 99, dryD = EQ.gas ? Yard.F.gasD : 99;
-    return { side, doors, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], jam, jams: jams.slice(0, 4), noise, rest, ok: !miss.length && !blocked.length };
+    return { side, doors, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], jam, jams: jams.slice(0, 4), noise, rest, wc, ok: !miss.length && !blocked.length };
   },
   /* 通往戶外晾片區的門：離晾片區最近、沒被擋住的邊格 */
   side(g, ds = []) {

@@ -14,24 +14,40 @@ const WalkUI = U => {
     if (p.role === 'qa') add(4, G.rep && G.rep.length ? `我這裡會把不良品攔下來。漏掉的會到客戶手上，賠得更多。` : '每一批都有抽檢，有問題會先隔離。');
     if (p.role === 'logi') { const T = Sim.trans(); add(5, T.max < Math.min(...cap) ? '搬運的路太遠，我一趟一趟跑不完。機台排近一點會差很多。' : '現在搬得過來，走道留寬一點就更順。'); }
     if (p.role === 'mgr') add(6, `現在最慢的是${STAGES[nk].n}，一天大約 ${nf(cap[nk])} 件。先改善這一站最有效。`); if (p.role === 'cook') add(6, '今天的菜都備好了，中午大家可以吃熱的。'); if (p.role === 'nurse') add(6, '急救箱和用品都有補。有人不舒服，先送來我這裡。');
+    if (p.role === 'npc') return G.offers.length ? `有 ${G.offers.length} 位客戶在等報價，業務部在 2 樓。` : '早安。業務、人事和採購在 2 樓，你的辦公室在 3 樓。';
+    if (p.role === 'sales') { const o = G.offers[0], bl = Sim.backlog(), lt = G.orders.filter(o => Sim.now() > o.due).length; if (Adm.have('sales') > Adm.desk('sales')) add(8, '我們有人沒有座位，要輪流用電腦，報價變慢了。'); if (lt) add(9, `有 ${lt} 張訂單遲交，客戶一直打來問。`); if (o) add(8, `${CLIENTS[o.c].n}想訂 ${nf(o.q)} ${W.unit}，${o.lead} 天內要出貨。產線趕得出來嗎？`); add(4, bl > 0 ? `手上還有 ${nf(bl)} ${W.unit}沒交，我在跟客戶對出貨日期。` : '最近沒有新訂單，我在打電話找客戶。'); }
+    if (p.role === 'buy') { const S = Sim.sups()[G.set.sup || 0], d = G.raw / Math.max(1, r); if (d < 2) add(9, `${W.raw}只夠用 ${d.toFixed(1)} 天，要趕快下單。`); if (G.alu > 1.06) add(7, `${W.raw}最近漲了 ${Math.round((G.alu - 1) * 100)}%，我在找別家比價。`); add(4, `我正在跟${S.n}談價格，現在材料便宜了 ${((1 - Adm.buyK()) * 100).toFixed(1)}%。`); }
+    if (p.role === 'adm') { const n = Wel.need().reduce((s, x) => s + x.miss, 0), b = G.box.filter(b => b.st === 'open').length; if (b) add(8, `意見信箱有 ${b} 封還沒回，大家在等。`); if (n) add(7, `現場還缺 ${n} 個人，我這裡有履歷可以看。`); add(4, G.m.quit ? `這個月走了 ${G.m.quit} 個人，我在了解原因。` : '這個月沒有人離職。薪水月底會準時發。'); }
     if (p.mo < 45) add(7, '最近覺得做得不太開心。有在考慮要不要換工作。'); if (p.mo > 84) add(3, '這裡氣氛不錯，同事都很好相處。'); if (G.set.ot && p.ot > 30) add(6, `這個月已經加班 ${p.ot} 小時了，家裡有點顧不到。`); if ((p.days || 0) < 10) { if (o) add(6, '我剛來沒幾天，還在熟悉這台機器。'); else if (p.role !== 'mgr') add(4, '我剛來沒幾天，還在認識環境。'); }
-    if (!L.length) add(1, o ? `${EQ[o.t].n}目前正常，照進度在做。` : '現在沒有分配到機台，我先整理環境。'); L.sort((a, b) => b[0] - a[0]); const n = L.filter(x => x[0] >= L[0][0] - 2); return n[(p.id + G.day) % n.length][1];
+    if (!L.length) add(1, HR.desk(p.role) ? '今天的事都有照進度做。' : o ? `${EQ[o.t].n}目前正常，照進度在做。` : '現在沒有分配到機台，我先整理環境。'); L.sort((a, b) => b[0] - a[0]); const n = L.filter(x => x[0] >= L[0][0] - 2); return n[(p.id + G.day) % n.length][1];
   }
   const title = p => HR.title(p);
   function card() {
     const c = el.querySelector('.wc'), b = el.querySelector('.wb'); if (!near) { c.hidden = true; b.hidden = true; return; }
+    if (near.k) { b.hidden = true; c.hidden = false; c.innerHTML = spot(near.k); return; }
+    if (near.p && near.p.id < 0) { b.hidden = false; b.innerHTML = `<b>${near.p.n}</b><p>${talk(near.p, near.a)}</p>`; c.hidden = true; return; }
     if (near.p) { const p = Sim.byId(near.p.id); if (!p) { near = null; return card(); } b.hidden = false; b.innerHTML = `<b>${esc(title(p))}</b><p>${talk(p, near.a)}</p>`; c.hidden = false; c.innerHTML = `<div class="row"><strong>${esc(p.n)}</strong><span class="${p.mo < 45 ? 'lo' : 'ga'}">士氣 ${Math.round(p.mo)}</span></div><div class="row"><small>${esc(title(p))}</small><small>疲勞 ${Math.round(p.fa)}</small></div><button class="btn" data-a="who:${p.id}">看員工</button>`; }
     else { b.hidden = true; const o = near.o, e = EQ[o.t], m = Sim.isM(o), d = o.down > 0, no = m && !(o.ops || []).length && e.ops.length, s = !m ? '' : d ? o.why || '停機' : no ? '沒有人操作' : o._run ? '運轉中' : '待機'; c.hidden = false; c.innerHTML = `<div class="row"><strong>${e.n}</strong>${m && Sim.upCost ? `<b class="am">${o.lv || 1} 級</b>` : ''}</div>${m ? `<div class="row"><small>${e.cap ? '一天 ' + nf(Sim.machCap(o)) + ' 件' : '機況 ' + Math.round(o.cond)}</small><small class="${d || no ? 'lo' : 'ga'}">${s}</small></div>` : ''}<div class="${m && (o.ops || []).length ? 'g2' : ''}"><button class="btn" data-a="mach:${o.id}">看設備</button>${m && (o.ops || []).length ? `<button class="b2" data-a="who:${o.ops[0]}">問員工</button>` : ''}</div>`; }
   }
+  /* 走到定點時的卡片 */
+  const spot = k => {
+    const G = Sim.G, f = Walk.fl, T = (n, s, h) => `<strong>${n}</strong><small style="display:block">${s}</small>${h || ''}`, go = (t, a) => `<button class="btn" data-a="${a}">${t}</button>`, mn = t => { const v = Math.max(.5, Math.round(Adm.min(Adm.dist(G.objs, t, 0)) * 2) / 2); return '從產線走過來，來回約 ' + v + ' 分鐘'; };
+    if (k === 'core') return T('樓梯和電梯', '要去哪裡？', `<div class="g2">${[1, 2, 3].filter(i => i !== f).map(i => `<button class="b2" data-a="walkfl:${i}">${i} 樓</button>`).join('')}</div>${go(adj() ? '從門走進廠房' : '走去廠房', 'walkhall')}`);
+    if (k === 'door') return T('往廠房的門', adj() ? '門後面就是廠房' : '出去走一小段路就到廠房', go('走進廠房', 'walkhall')); if (k === 'in') return T('行政樓的門', '後面是接待大廳', Adm.on(G) ? go('走進行政樓', 'walkfl:1') : '');
+    if (k === 'cant') return T('食堂', mn('cant')); if (k === 'wc') return T('廁所', mn('wc')); if (k === 'brk') return T('休息區', mn('brk')); if (k === 'boss') return T('老闆辦公室', esc(Corp.P.boss) + '，這是你的位子', go('看報表', 'walkoff;tab:fin'));
+    if (k === 'plan') return T('生產計畫', '現在最慢的是' + STAGES[Sim.neck()].n, go('看產能', 'walkoff;line:flow')); if (k === 'docs') return T('品質文件', '良率 ' + ((1 - Sim.defect()) * 100).toFixed(1) + '%', go('看品質', 'walkoff;line:qual')); if (k === 'conf') return T('大會議室', '每月檢討和客戶簡報都在這裡'); return T('會議室', '業務和客戶談訂單的地方');
+  };
+  const adj = () => (Yard.F.ports || []).some(p => p.t === 'off'), FN = ['', '接待大廳', '辦公室', '主管樓層'];
+  async function office(n) { near = null; card(); await Walk.office(n, U.adm().fac(), U.adm().crowd(n)); head(); near = null; card(); }
   const at = q => { const b = el && el.querySelector('.wb'); if (!b || b.hidden) return; if (!q) { b.style.opacity = 0; return; } b.style.opacity = 1; const w = Math.min(280, innerWidth - 32), x = Math.max(16, Math.min(innerWidth - w - 16, q[0] - w / 2)), y = Math.max(96, Math.min(innerHeight - 400, q[1] - b.offsetHeight - 14)); b.style.transform = `translate(${x}px,${y}px)`; };
-  function head() { const G = Sim.G; if (!el) return; const s = U.speed(); el.querySelector('.wt').innerHTML = `<button data-a="walkoff" class="wp">${ic('back', 20)}離開巡視</button><div class="wp"><span>${HR.clock(G.hour, G.set)}</span><button data-a="walkrun" aria-label="${s ? '暫停' : '開始'}">${ic(s ? 'pause' : 'play', 20)}</button></div>`; }
-  async function open() {
-    if (busy || Walk.on) return; busy = true; el = $('walk'); el.hidden = false; el.classList.add('ld'); el.querySelector('.wl').innerHTML = '<p>正在走進廠房…</p><div class="bar"><i></i></div>'; near = null; card();
+  function head() { const G = Sim.G; if (!el) return; const s = U.speed(); el.querySelector('.wt').innerHTML = `<button data-a="walkoff" class="wp">${ic('back', 20)}離開巡視</button>${Walk.fl ? `<div class="wp"><span>${Walk.fl} 樓　${FN[Walk.fl]}</span></div>` : `<div class="wp"><span>${HR.clock(G.hour, G.set)}</span><button data-a="walkrun" aria-label="${s ? '暫停' : '開始'}">${ic(s ? 'pause' : 'play', 20)}</button></div>`}`; }
+  async function open(fl) {
+    if (busy || Walk.on) return; busy = true; el = $('walk'); el.hidden = false; el.classList.add('ld'); el.querySelector('.wl').innerHTML = '<p>正在走進' + (+fl ? '行政樓' : '廠房') + '…</p><div class="bar"><i></i></div>'; near = null; card();
     const on = n => { near = n; card(); }; on.pos = at;
-    try { await Walk.open($('wcv'), k => { const i = el.querySelector('.wl i'); if (i) i.style.width = Math.min(100, k * 100) + '%'; }, on, k => { if (k.p) U.who(k.p.id); else U.mach(k.o.id); }); el.classList.remove('ld'); head(); el.querySelector('.wh').classList.remove('off'); setTimeout(() => el && el.querySelector('.wh').classList.add('off'), 6000); }
+    try { await Walk.open($('wcv'), k => { const i = el.querySelector('.wl i'); if (i) i.style.width = Math.min(100, k * 100) + '%'; }, on, k => { if (k.p) k.p.id > 0 && U.who(k.p.id); else if (k.o) U.mach(k.o.id); }); if (+fl) await office(+fl); el.classList.remove('ld'); head(); el.querySelector('.wh').classList.remove('off'); setTimeout(() => el && el.querySelector('.wh').classList.add('off'), 6000); }
     catch (e) { console.log(e); el.hidden = true; toast('bad', '這支裝置目前無法開啟巡視'); } busy = false;
   }
   function close() { if (!Walk.on) return; Walk.close(); $('walk').hidden = true; near = null; }
   let ht = 0; function frame(dt, n) { Walk.step(dt); if (Walk.lost) { close(); toast('warn', '巡視畫面中斷了，請再進去一次'); return; } Walk.draw(); if (n - ht > 700) { ht = n; head(); card(); Walk.fresh(); } }
-  return { open, close, frame, head, talk, ACT: { walk: open, walkoff: () => { close(); U.render(); }, walkrun: () => { U.toggle(); head(); } } };
+  return { open, close, frame, head, talk, ACT: { walk: () => open(), walkfl: n => office(+n), walkhall: () => { Walk.hall(); near = null; card(); head(); }, walkoff: () => { close(); U.render(); }, walkrun: () => { U.toggle(); head(); } } };
 };
