@@ -48,6 +48,11 @@ const WalkUI = U => {
     catch (e) { console.log(e); el.hidden = true; toast('bad', '這支裝置目前無法開啟巡視'); } busy = false;
   }
   function close() { if (!Walk.on) return; Walk.close(); $('walk').hidden = true; near = null; }
+  /* 電腦：F 跟面前的人、機台或門互動，再按一次關掉視窗 */
+  addEventListener('keydown', e => {
+    if (!Walk.on || busy || e.repeat || e.code !== 'KeyF' || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.preventDefault();
+    const m = $('modal'); if (m.className) { const x = m.querySelector('[data-a="close"]'); if (x) x.click(); return; } const c = el.querySelector('.wc'), b = !c.hidden && (c.querySelector('.btn') || c.querySelector('button')); if (b) b.click();
+  });
   let ht = 0; function frame(dt, n) { Walk.step(dt); if (Walk.lost) { close(); toast('warn', Walk.look ? '巡視畫面中斷了，請再進去一次' : '這支手機跑不動細緻畫面，已改用簡單畫面，請再進去一次'); return; } Walk.draw(); if (n - ht > 700) { ht = n; head(); card(); Walk.fresh(); } }
   return { open, close, frame, head, talk, ACT: { walk: () => open(), walkfl: n => office(+n), walkhall: () => { Walk.hall(); near = null; card(); head(); }, walkoff: () => { close(); U.render(); }, walkrun: () => { U.toggle(); head(); } } };
 };
