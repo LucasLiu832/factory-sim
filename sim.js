@@ -20,12 +20,12 @@ const Sim = (() => {
       cash: Math.round(S.own * D.cash) + S.loan, loan: S.loan, loan0: S.loan, rate: 2.9, nid: 1, objs: [], staff: [], cands: [],
       county: o.county || '台中市', boss: o.boss || '老闆', raw: 0, rawQ: 0, rawM: .01, po: [], wip: [0, 0, 0, 0, 0], bad: 0, fg: 0, fgBad: 0, orders: [], offers: [], ships: [], ar: [], rets: [],
       trust: CLIENTS.map(() => 55), dem: CLIENTS.map(() => 1), alu: 1, fuel: 1, comp: 0, fx: 1, mw: 30900,
-      set: { ot: 0, rop: Math.round(q$(3000)), lot: Math.round(q$(5000)), auto: true, pm: 1, tool: 70, full: true, slow: false, shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0 }, brand: { ...CO.brand(), ...o.brand }, ppe: CO.ppe(), sup: CO.sup(W.k), inj: [0, 0, 0, 0], claims: [], fixq: {}, poN: 0, dept: HR.depts(), dt: '', ev: [], log: [], news: [], dec: [],
+      set: { ot: 0, rop: Math.round(q$(3000)), lot: Math.round(q$(5000)), auto: true, pm: 1, tool: 70, full: true, slow: false, shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0 }, brand: { ...CO.brand(), ...o.brand }, ppe: CO.ppe(), sup: CO.sup(W.k), inj: [0, 0, 0, 0], scr: 0, claims: [], fixq: {}, poN: 0, dept: HR.depts(), dt: '', ev: [], log: [], news: [], dec: [],
       flags: {}, m: blankMonth(), hist: [], today: { made: 0, act: [0, 0, 0, 0, 0], cap: [0, 0, 0, 0, 0] }, dayHist: [], cashHist: [],
       learn: { done: {}, quiz: {}, cur: 'bottle', seen: {} }, red: 0, over: '', best: 0, streak: 0, equipV: 0 };
     if (o.yard) G.yard = JSON.parse(JSON.stringify(o.yard)); Yard.init(G); { const c = Yard.cost(G); G.cash -= c; G.equipV += c; } Wel.init(G); Util.init(G); relayout(); genCands(); return G;
   }
-  const load = g => { G = g; if (!DIFFS[G.diff]) G.diff = 'real'; G.ind = IND[G.ind] ? G.ind : 'metal'; setInd(G.ind); Yard.init(G); Wel.init(G); G.inj = G.inj || [0, 0, 0, 0]; G.set = { shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0, ...G.set }; G.brand = { ...CO.brand(), ...G.brand }; G.ppe = { ...CO.ppe(), ...G.ppe }; G.sup = G.sup || CO.sup(G.ind); G.claims = G.claims || []; G.fixq = G.fixq || {}; G.poN = G.poN || 0; if (G.rawM === undefined) G.rawM = .01 + G.rawQ * .06; for (const o of G.objs) o.lv = o.lv || 1; { const d = (G.dept || []).find(d => d.id === 'qa'); if (d && d.n === '品管部' && d.s.length === 1 && d.s[0] === '品檢課') { d.n = '品質部'; d.s = HR.DEPT.find(x => x[0] === 'qa')[3].slice(); } } G.dept = G.dept || HR.depts(); G.dt = G.dt || ''; G.m = { ...blankMonth(), ...G.m }; G.county = G.county || '台中市'; Util.init(G); relayout(); return G; };
+  const load = g => { G = g; if (!DIFFS[G.diff]) G.diff = 'real'; G.ind = IND[G.ind] ? G.ind : 'metal'; setInd(G.ind); Yard.init(G); Wel.init(G); G.inj = G.inj || [0, 0, 0, 0]; G.set = { shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0, ...G.set }; G.brand = { ...CO.brand(), ...G.brand }; G.ppe = { ...CO.ppe(), ...G.ppe }; G.sup = G.sup || CO.sup(G.ind); G.claims = G.claims || []; G.fixq = G.fixq || {}; G.poN = G.poN || 0; if (G.rawM === undefined) G.rawM = .01 + G.rawQ * .06; for (const o of G.objs) o.lv = o.lv || 1; { const d = (G.dept || []).find(d => d.id === 'qa'); if (d && d.n === '品管部' && d.s.length === 1 && d.s[0] === '品檢課') { d.n = '品質部'; d.s = HR.DEPT.find(x => x[0] === 'qa')[3].slice(); } } G.dept = G.dept || HR.depts(); G.dt = G.dt || ''; G.m = { ...blankMonth(), ...G.m }; G.county = G.county || '台中市'; Util.init(G); relayout(); if (G.scr === undefined) { silo0(); relayout(); } if (!(G.scr >= 0)) G.scr = 0; return G; };
   const relayout = () => { Yard.G_ = G; if (G.yard) Yard.calc(G); A = Layout.analyze(G.site, G.objs); if (G.u) Util.calc(G); return A; };
 
   /* ---------- 設備 ---------- */
@@ -46,7 +46,14 @@ const Sim = (() => {
   function upgrade(id) { const o = G.objs.find(o => o.id === id), c = upCost(o); if (!c) return 0; o.lv = (o.lv || 1) + 1; G.cash -= c; G.equipV += c; if (G.open) { o.down = Math.max(o.down, CO.UPD[o.lv - 1]); o.why = '升級安裝'; } o.cond = 100; o.tool = 0; return c; }
   const capOf = o => EQ[o.t].cap * (o.k || 1) * CO.LV[o.lv || 1] * (W.k === 'foam' && o.t === 'cnc' ? [0, 1.7, 1, .72][G.set.cure] : 1);
   /* 回收料：破碎和造粒都有人顧，才能把邊料摻回去。成型邊料約三成 */
-  const mixOf = () => W.k === 'foam' && G.set.mix && runs('crush') && runs('pell') ? [0, .15, .28][G.set.mix] : 0;
+  const SCRC = 900, scrCap = () => Math.max(G.siloF ? 1 : 0, G.objs.filter(o => o.t === 'silo').length) * SCRC, scrLv = () => { const c = scrCap(); return c && G.scr > 5 ? clamp(Math.ceil(G.scr / c * 3), 1, 3) : 0; };
+  const mixOf = () => W.k === 'foam' && G.set.mix && scrCap() && G.scr > 5 && runs('pell') ? [0, .15, .28][G.set.mix] : 0;
+  /* 舊存檔已經有破碎機和造粒機：送一座廢料料倉，放在破碎機旁邊；真的沒空位就當作接在破碎機上 */
+  function silo0() {
+    if (W.k !== 'foam' || G.scr !== undefined) return; G.scr = 0; const c = G.objs.find(o => o.t === 'crush'), p = G.objs.find(o => o.t === 'pell'); if (!c || !p || has('silo')) return; const S = SITES[G.site], q = Layout.center(c), r = Layout.center(p), l = []; G.scr = 300;
+    for (let y = 0; y + 2 <= S.h; y++) for (let x = 0; x + 2 <= S.w; x++) { const o = { t: 'silo', x, y, r: 0 }; if (!Layout.canPlace(G.site, G.objs, o)) l.push([Math.hypot(x * 2 + 2 - q[0], y * 2 + 2 - q[1]) + .5 * Math.hypot(x * 2 + 2 - r[0], y * 2 + 2 - r[1]), o]); }
+    l.sort((a, b) => a[0] - b[0]); const A0 = Layout.analyze(G.site, G.objs); for (const [, o] of l.slice(0, 60)) { const n = { id: G.nid, ...o, cond: 100, tool: 0, down: 0, why: '', pd: 0, pv: 0, lv: 1 }, A = Layout.analyze(G.site, G.objs.concat([n])); if ((!A0.ok || A.ok) && A.doors.length >= A0.doors.length && A.eff < A0.eff * 1.08 + 1) { G.nid++; G.objs.push(n); return; } } G.siloF = 1;
+  }
   /* 丁烷外洩的每日機率 */
   const gasRisk = () => !has('gas') ? 0 : .004 * (G.set.det ? .6 : 1) * (G.set.vent ? .45 : 1) * (A.gasD < 10 ? 2.2 : 1) * (A.dryD < 10 ? 1.5 : 1) * .7 * [0, 1, .7, .5][G.set.pm + 1];
   const sups = () => SUPS[G.ind] || SUPS.metal, supPrice = i => MAT * G.alu * sups()[i].k * G.sup[i].k * Corp.matK(G.ind);
@@ -210,19 +217,21 @@ const Sim = (() => {
     const H = dayH(), storm = G.flags.storm, cv = cover();
     if (!storm) {
       for (const p of G.staff) if (!on(p)) p.slack = false; else { const mg = G.staff.some(q => q.role === 'mgr' && here(q)); const lz = (p.tr === 'lazy' ? .16 : .035) * (1.5 - p.mo / 100) * (mg ? .6 : 1.25) * (1.3 - .6 * cv) * DIFFS[G.diff].p; p.slack = p.role !== 'mgr' && rnd() < lz + (p.slack ? .25 : 0); }
-      assign(); const c = caps(), id = caps(1), T = trans(), tmax = T.max / 8; const before = G.wip.slice(), act = [0, 0, 0, 0, 0], mix = mixOf(), ks = EQ[W.key].st;
-      const limit = [1, 1, 1, 1, 1].map(() => q$(1600)); const dr = defect(), cr = catchRate(), RW = 22 * W.ms / W.qs, qi = EQ.qc.st;
+      assign(); const c = caps(), id = caps(1), T = trans(), tmax = T.max / 8; const before = G.wip.slice(), act = [0, 0, 0, 0, 0], ks = EQ[W.key].st;
+      let mix = mixOf(); const limit = [1, 1, 1, 1, 1].map(() => q$(1600)); const dr = defect(), cr = catchRate(), RW = 22 * W.ms / W.qs, qi = EQ.qc.st;
       /* 由後往前算，避免同一小時一路流到底 */
       const fgRoom = Math.max(0, fgCap() - G.fg);
       let mv = tmax * 5.2;                                       // 五段搬運共用的人力
       for (let i = 4; i >= 0; i--) {
         const src = i ? G.wip[i - 1 + 0] : G.raw, room = i === 4 ? fgRoom : limit[i] - G.wip[i];
         let q = Math.min(c[i] / 8, src, Math.max(0, room), mv); if (q < 0) q = 0; mv -= q * 1; act[i] = q;
-        if (i) G.wip[i - 1] -= q; else { G.raw -= q * (1 - mix); G.m.rec += q * mix; }
+        if (i) G.wip[i - 1] -= q; else { if (q) mix = Math.min(mix, G.scr / q); G.scr -= q * mix; G.raw -= q * (1 - mix); G.m.rec += q * mix; }
         if (i === qi) { const d = q * dr, caught = d * cr; const rw = caught * .35; G.m.rew += rw; G.cash -= rw * RW; G.m.maint += rw * RW; if (qi === 4) { const g = q - caught + rw; G.fg += g; G.fgBad += d - caught; G.m.made += g; G.today.made += g; } else { G.wip[i] += q - caught + rw; G.bad += d - caught; } G.m.scrap += caught - rw; G.m.inp += q; const cz = causes(); G.m.stq[0] += q * cz.raw; G.m.stq[1] += q * (cz.tool + cz.mach); G.m.stq[2] += q * cz.proc; G.m.stq[4] += q * cz.man; }
         else if (i === 4) { const b = G.wip[3] + q > 0 ? G.bad * q / (G.wip[3] + q) : 0; G.bad -= b; G.fg += q; G.fgBad += b; G.m.made += q; G.today.made += q; }
         else G.wip[i] += q;
       }
+      /* 成型的邊料約三成，加上不良品，打碎後進料倉；滿了就載走 */
+      if (W.k === 'foam' && scrCap() && runs('crush')) { const v = act[EQ.weld.st] * .3; G.today.scr = (G.today.scr || 0) + v; G.scr = Math.max(G.scr, Math.min(scrCap(), G.scr + v)); }
       if (act[0]) { const u = MAT * G.alu * sups()[G.set.sup || 0].k * Corp.matK(G.ind); G.m.mat += act[0] * u * (1 - mix * .95); if (EQ.gas) { const g = act[0] * 3.2; G.cash -= g; G.m.mat += g; } }
       for (const o of G.objs) if (o.t === 'imm' && injOn(o)) { const x = INJ[o.pr || 0]; if (G.inj[o.pr || 0] > injDem(o.pr || 0) * 12) continue; const n = x.cap / 8 * CO.LV[o.lv || 1] * (G.flags.power ? .6 : 1) * (o.cond < 40 ? .85 : 1), v = n * x.mat * G.alu; G.inj[o.pr || 0] += n; G.m.injQ += n; G.cash -= v; G.m.mat += v; } G.m.mat += act[4] * PACKC;
       G.m.trans += T.per * act[4];
@@ -357,6 +366,6 @@ const Sim = (() => {
     const pre = (m.rev - m.mat - m.elec - m.ship - m.ot - m.maint - m.night - m.food) / fr - m.pen - m.ret - m.evt - m.hire - f.wage - f.rent - f.dep - f.int; return pre > 0 ? pre * .8 : pre;
   }
   /* 帳面在途：已做好但還沒開票的，不算進營收 */
-  return { reCand, isM, has, runs, mixOf, gasRisk, injOn, injDem, upCost, upgrade, capOf, sups, supPrice, causes, topCause, claim, probe, on, cur, isOT, dayH, brkF, canteen, cover, lack, crewShift, promote, off, date, firstOffers, get G() { return G; }, get A() { return A; }, fresh, load, relayout, buy, sell, move, hire, fire, autoStaff, genCands, needOps, staffCap, assign, eff, here, byId, caps, neck, trans, rawCap, fgCap, backlog, defect, catchRate, unitVar, price0, avgPrice, bep, fixedMonth, rentOf, km: i => TW.km(G.county, CLIENTS[i].at), qst, rate, atp, workdays, decide, accept, reject, haggle, order, offer, hour, forecast, say, rnd, rr, round, clamp, pick, now, ymd, DAY, machCap, fireEv: fire_, loan(v) { G.loan += v; G.loan0 += v; G.cash += v; } };
+  return { scrCap, scrLv, reCand, isM, has, runs, mixOf, gasRisk, injOn, injDem, upCost, upgrade, capOf, sups, supPrice, causes, topCause, claim, probe, on, cur, isOT, dayH, brkF, canteen, cover, lack, crewShift, promote, off, date, firstOffers, get G() { return G; }, get A() { return A; }, fresh, load, relayout, buy, sell, move, hire, fire, autoStaff, genCands, needOps, staffCap, assign, eff, here, byId, caps, neck, trans, rawCap, fgCap, backlog, defect, catchRate, unitVar, price0, avgPrice, bep, fixedMonth, rentOf, km: i => TW.km(G.county, CLIENTS[i].at), qst, rate, atp, workdays, decide, accept, reject, haggle, order, offer, hour, forecast, say, rnd, rr, round, clamp, pick, now, ymd, DAY, machCap, fireEv: fire_, loan(v) { G.loan += v; G.loan0 += v; G.cash += v; } };
 })();
 if (typeof module !== 'undefined') globalThis.Sim = Sim;

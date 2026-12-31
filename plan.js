@@ -29,13 +29,13 @@ const PlanUI = h => {
     const G = g(), S = SITES[G.site], a = Yard.area(o); switch (o.t) {
       case 'hall': return `${S.maxStaff} ${W.ms > 1 ? '組' : '人'}，月租 ${wan(Sim.rentOf())}`;
       case 'wraw': return `多放 ${nf(EQ.rack.store * 3 * a / 256)} ${W.unit}份材料，${link(o)}`; case 'wfg': return `多放 ${nf(EQ.store.fg * 10 * a / 256)} ${W.unit}成品，${link(o)}`;
-      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'off': return '三層樓，大一點訂單會多一些';
+      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'off': return '三層樓，' + ((Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '貼著廠房就會開門');
     } return '';
   }
   const link = o => (Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '沒貼著廠房，要走戶外';
   function tips() {
     const G = g(), F = Yard.F, l = []; if (F.warn.length) l.push(['lo', F.warn[0][1]]); if (left) l.push(['lo', `廠房放不下全部的建議設備，有 ${left} 台擺不進去`]); if (EQ.gas) { const y = t => G.yard.o.some(o => o.t === t); if (!y('dry')) l.push(['lo', '還沒有晾片區，片材沒地方晾']); if (!y('gas')) l.push(['lo', '還沒有丁烷區，片材機不能開']); if (y('gas') && F.gasH < 10) l.push(['am', `丁烷區離廠房只有 ${Math.round(F.gasH)} 公尺，10 公尺以上比較安全`]); else if (y('gas') && F.gasD < 10) l.push(['am', `丁烷區離晾片區只有 ${Math.round(F.gasD)} 公尺，10 公尺以上比較安全`]); }
-    if (!l.length) l.push(['mu', '進貨卸到原料倉庫，成品從成品倉庫出貨。黃色小塊是倉庫通廠房的門']); const na = F.ports.find(p => !p.adj); if (na) l.push(['am', YT[na.t].n + '沒有緊貼廠房，每件都要走戶外。貼過去就會自動開門']); return l.slice(0, 2).map(([c, t]) => `<p class="${c}" style="font-size:14px;font-weight:600;margin:0">${t}</p>`).join('');
+    if (!l.length) l.push(['mu', '進貨卸到原料倉庫，成品從成品倉庫出貨。黃色小塊是通廠房的門']); const na = F.ports.find(p => !p.adj); if (na) l.push(['am', YT[na.t].n + '沒有緊貼廠房，每件都要走戶外。貼過去就會自動開門']); return l.slice(0, 2).map(([c, t]) => `<p class="${c}" style="font-size:14px;font-weight:600;margin:0">${t}</p>`).join('');
   }
   function top() { const C = Yard.cover(g()), [u] = [C.left]; return `<div class="g2 lnd"><div><small>土地總面積</small><b>${nf(C.land)}<i>㎡，${P2(C.land)} 坪</i></b></div><div><small>還沒分配</small><b class="${u < 0 ? 'lo' : 'ga'}">${nf(u)}<i>㎡，${P2(u)} 坪</i></b></div></div>`; }
   function rows() {

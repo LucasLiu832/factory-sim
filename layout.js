@@ -126,17 +126,17 @@ const Layout = {
   },
   /* 建議佈局：能用，但留有改善空間 */
   preset(site) {
-    const S = SITES[site], k = W.k + site + S.w + '_' + S.h + (Yard.F.ports || []).map(p => p.t[1] + p.cells[0]).join('_'); let m = this.memo[k];
+    const S = SITES[site], k = W.k + site + S.w + '_' + S.h + (Yard.F.ports || []).map(p => p.t + p.cells[0]).join('_'); let m = this.memo[k];
     if (!m) { this.left = 0; const ok = l => Layout.analyze(site, l.map((o, i) => ({ id: i + 1, ...o })).concat(this.extra())).ok; let l = Util.place(site, this.base(site)); if (!ok(l)) { const a = Util.place(site, this.auto(site)); if (ok(a)) l = a; else this.left = 0; } m = this.memo[k] = { l, left: this.left }; } this.left = m.left; return m.l.map(o => ({ ...o }));
   },
   extra: () => (Yard.G_ && Yard.G_.objs || []).filter(o => o.f === 9), memo: {},
   base(site) {
-    const S = SITES[site], B = SITES0[site]; if (W.k !== 'metal' && W.k !== 'foam' || S.w < B.w || S.h < B.h || (Yard.F.ports || []).some(p => p.e !== (p.t === 'wraw' ? 0 : 3))) return this.auto(site);
+    const S = SITES[site], B = SITES0[site]; if (W.k !== 'metal' && W.k !== 'foam' || S.w < B.w || S.h < B.h || (Yard.F.ports || []).some(p => p.t !== 'off' && p.e !== (p.t === 'wraw' ? 0 : 3))) return this.auto(site);
     if (W.k === 'foam') {
       const P = { s: [['rack', 0, 15, 1], ['rack', 2, 15, 1], ['saw', 8, 6, 0], ['weld', 4, 6, 0], ['qc', 2, 7, 0], ['qc', 2, 4, 0], ['pack', 2, 1, 0], ['store', 6, 0, 0], ['store', 7, 0, 0], ['store', 3, 0, 0], ['crush', 9, 2, 0], ['brk', 0, 10, 0]] };
-      P.m = [['rack', 0, 23, 1], ['rack', 2, 23, 1], ['rack', 4, 23, 1], ['saw', 0, 14, 0], ['gas', 15, 22, 0], ['cnc', 3, 18, 0], ['cnc', 3, 14, 0], ['cnc', 5, 18, 0], ['cnc', 5, 14, 0], ['weld', 8, 13, 0], ['weld', 11, 13, 0], ['qc', 9, 8, 0], ['qc', 11, 8, 0], ['qc', 13, 8, 0], ['pack', 9, 3, 1], ['store', 13, 2, 0], ['store', 14, 2, 0], ['store', 13, 3, 0], ['store', 14, 3, 0], ['store', 15, 2, 0], ['store', 15, 3, 0], ['crush', 0, 10, 0], ['pell', 3, 8, 0], ['imm', 0, 1, 0], ['brk', 14, 12, 0]];
+      P.m = [['rack', 0, 23, 1], ['rack', 2, 23, 1], ['rack', 4, 23, 1], ['saw', 0, 14, 0], ['gas', 15, 22, 0], ['cnc', 3, 18, 0], ['cnc', 3, 14, 0], ['cnc', 5, 18, 0], ['cnc', 5, 14, 0], ['weld', 8, 13, 0], ['weld', 11, 13, 0], ['qc', 9, 8, 0], ['qc', 11, 8, 0], ['qc', 13, 8, 0], ['pack', 9, 3, 1], ['store', 13, 2, 0], ['store', 14, 2, 0], ['store', 13, 3, 0], ['store', 14, 3, 0], ['store', 15, 2, 0], ['store', 15, 3, 0], ['crush', 0, 10, 0], ['silo', 0, 8, 0], ['pell', 3, 8, 0], ['imm', 0, 1, 0], ['brk', 14, 12, 0]];
       P.l = []; for (let i = 0; i < 6; i++) P.l.push(['rack', i * 2, 37, 1]); P.l.push(['saw', 0, 27, 0], ['saw', 4, 27, 0], ['gas', 23, 35, 0]); for (let i = 0; i < 8; i++) P.l.push(['cnc', 8 + (i % 4) * 2, 31 - ((i / 4) | 0) * 4, 0]); for (let i = 0; i < 4; i++) P.l.push(['weld', 8 + i * 3, 19, 0]);
-      for (let i = 0; i < 7; i++) P.l.push(['qc', 8 + i * 2, 14, 0]); P.l.push(['pack', 10, 7, 1], ['pack', 15, 7, 1]); for (let i = 0; i < 12; i++) P.l.push(['store', 14 + (i % 4), 1 + ((i / 4) | 0), 0]); P.l.push(['crush', 21, 26, 0], ['pell', 24, 25, 0], ['imm', 0, 20, 0], ['imm', 0, 15, 0], ['imm', 0, 10, 0], ['brk', 22, 14, 0], ['fork', 1, 1, 0], ['fork', 3, 1, 0]);
+      for (let i = 0; i < 7; i++) P.l.push(['qc', 8 + i * 2, 14, 0]); P.l.push(['pack', 10, 7, 1], ['pack', 15, 7, 1]); for (let i = 0; i < 12; i++) P.l.push(['store', 14 + (i % 4), 1 + ((i / 4) | 0), 0]); P.l.push(['crush', 21, 26, 0], ['silo', 21, 24, 0], ['pell', 24, 25, 0], ['imm', 0, 20, 0], ['imm', 0, 15, 0], ['imm', 0, 10, 0], ['brk', 22, 14, 0], ['fork', 1, 1, 0], ['fork', 3, 1, 0]);
       return P[site].filter(q => !EQ[q[0]].out).map(([t, x, y, r]) => ({ t, x, y, r }));
     }
     const L = { s: [['rack', 0, 13, 1], ['rack', 2, 13, 1], ['saw', 5, 12, 1], ['cnc', 0, 9, 0], ['cnc', 0, 6, 0], ['cnc', 0, 3, 0], ['cnc', 4, 8, 0], ['weld', 8, 7, 0], ['weld', 8, 4, 0], ['qc', 4, 5, 0], ['qc', 6, 5, 0], ['qc', 4, 2, 0], ['pack', 8, 1, 0], ['store', 7, 0, 0], ['store', 7, 1, 0], ['store', 3, 0, 0], ['brk', 8, 12, 0]] };

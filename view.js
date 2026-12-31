@@ -5,7 +5,7 @@ const View = (() => {
   const BODY = { saw: [-.8, -1.7, .85, 1.8], cnc: [-1.7, -2.3, .55, 2], weld: [-1.9, -1.9, 1.5, 1.9], qc: [-.7, -1.55, .35, 1.55], pack: [-.5, -2.9, .5, 2.9], rack: [-.6, -1.9, .6, 1.9], brk: [-2.9, -2.9, 2.9, 2.9], cant: [-3.9, -2.9, 3.9, 2.9], conv: [-.5, -1, .5, 1], store: [-.6, -.6, .6, .6], fork: [-.6, 1.4, .6, 1.9], office: [-2.95, -2.95, 2.95, 2.95], clinic: [-2.95, -2.95, 2.95, 2.95], kitchen: [-2.95, -1.95, 2.95, 1.95], shop: [-2.95, -1.95, 2.95, 1.95], vend: [-.45, -.5, .45, .5], snack: [-.45, -.5, .45, .5], water: [-.35, -.4, .35, .4], fan: [-.4, -.45, .4, .45], pot: [-.35, -.35, .35, .35], sofa: [-.8, -1.8, .8, 1.8], fish: [-.4, -.7, .4, .7], board: [-.3, -.8, .3, .8], panel: [-.35, -.8, .65, .8], comp: [-.65, -1.3, .65, 1.6], tower: [-.8, -.8, .8, .8] }, ROOM = ['brk', 'cant', 'clinic', 'kitchen', 'office', 'shop'];
   const LAMP = { cnc: [-.74, 1.46, 2.95], saw: [-.45, .35, 2.15], weld: [1.8, 1.8, 2.2] };
   const HGT = { cnc: 2.6, saw: 1.8, weld: 1.9, qc: 1.7, pack: 1.6, rack: 3.6, brk: 1.2, cant: 1.2, conv: .9, store: 1.2, fork: 1.3, office: 1.2, clinic: 1.2, kitchen: 1.2, shop: 1.2, vend: 1.9, snack: 1.9, water: 1.3, fan: 1.8, pot: 1.4, sofa: .9, fish: 1.4, board: 1.8, panel: 2.1, comp: 1.7, tower: 1.7 };
-  const body = t => W.body && W.body[t] || BODY[t], lamp = t => W.eq ? W.lamp[t] : LAMP[t], hgt = t => W.hgt && W.hgt[t] || HGT[t];
+  const body = t => { const I = IW(); return I.body && I.body[t] || BODY[t]; }, lamp = t => { const I = IW(); return I.eq ? I.lamp[t] : LAMP[t]; }, hgt = t => { const I = IW(); return I.hgt && I.hgt[t] || HGT[t]; };
   const IMMP = [[1.55, 2.9]];
   let floor = 0, cv, cx, W, H, dpr, z = 24, ox = 0, oy = 0, sheets = [], order = [], agents = new Map(), trucks = [], t = 0, sparks = 0, flow = false, edit = null, grade = null, fk = [];
   const S = (x, y, h = 0) => [ox + (x * RX[0] + y * RX[1]) * z, oy - (x * UP[0] + y * UP[1] + h * UP[2]) * z];
@@ -60,10 +60,10 @@ const View = (() => {
   /* 牆上的招牌、貨車側面 */
   function sign() {
     const G = Sim.G, D = SITES[G.site], b = G.brand, x = D.w - 4.4, y = D.h * 2, p = S(x, y, 3.05), k = z / 100; cx.save(); cx.transform(RX[0] * k, -UP[0] * k, 0, UP[2] * k, p[0], p[1]);
-    cx.font = '700 86px "Noto Sans TC",sans-serif'; const w = Math.min(720, cx.measureText(b.n).width), T = 150 + w + 60; cx.translate((880 - T) / 2, 0); cx.fillStyle = 'rgba(16,21,24,.95)'; cx.fillRect(0, 0, T, 150); cx.fillStyle = b.c1; cx.fillRect(0, 144, T, 6); cx.save(); cx.translate(22, 14); cx.scale(1.2, 1.2); CO.draw(cx, b); cx.restore(); cx.fillStyle = '#F2F2EC'; cx.font = '700 86px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 165, 76, 720); cx.restore();
+    const w = CO.fit(cx, b.n, 86, 860), T = 150 + w + 60; cx.translate((880 - T) / 2, 0); cx.fillStyle = 'rgba(16,21,24,.95)'; cx.fillRect(0, 0, T, 150); cx.fillStyle = b.c1; cx.fillRect(0, 144, T, 6); cx.save(); cx.translate(22, 14); cx.scale(1.2, 1.2); CO.draw(cx, b); cx.restore(); cx.fillStyle = '#F2F2EC'; CO.fit(cx, b.n, 86, 860); cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 165, 76, 860); cx.restore();
   }
   /* 牆上的門：通原料倉庫、成品倉庫和戶外晾片區。左牆和後牆畫門框和門後的樣子，右邊和前面畫門外的地面 */
-  const gates = () => { const A = edit && edit.A || Sim.A, l = []; if (!A) return l; const D = SITES[Sim.G.site]; for (const d of A.doors) l.push({ x: d.x, y: d.y, e: d.e, k: d.adj ? d.t === 'wraw' ? 'w' : 'f' : 'o', s: '通' + YT[d.t].n + (d.adj ? '' : '，要走戶外') }); const s = A.side; if (s) l.push({ x: s.x, y: s.y, e: s.x < 1 ? 0 : s.x >= D.w - 1 ? 1 : 2, k: 'd', s: '往戶外晾片區' }); return l; };
+  const gates = () => { const A = edit && edit.A || Sim.A, l = []; if (!A) return l; const D = SITES[Sim.G.site]; for (const d of A.doors) l.push({ x: d.x, y: d.y, e: d.e, k: d.t === 'off' ? 'a' : d.adj ? d.t === 'wraw' ? 'w' : 'f' : 'o', s: '通' + YT[d.t].n + (d.adj ? '' : '，要走戶外') }); const s = A.side; if (s) l.push({ x: s.x, y: s.y, e: s.x < 1 ? 0 : s.x >= D.w - 1 ? 1 : 2, k: 'd', s: '往戶外晾片區' }); return l; };
   function opening(D, lb) {
     for (const g of gates()) {
       const x = g.x * 2 + 1, y = g.y * 2 + 1, c = [[0, y], [D.w * 2, y], [x, D.h * 2], [x, 0]][g.e];
@@ -74,7 +74,7 @@ const View = (() => {
       const p = S(c[0] + (g.e === 1 ? 2.6 : 0), c[1] - (g.e === 3 ? 2.6 : 0), g.e % 2 ? .2 : 4.3); if (p[0] < -40 || p[0] > W + 40) continue; cx.font = '700 13px "Noto Sans TC",sans-serif'; const w = cx.measureText(g.s).width + 14, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6); cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, p[1] - 11, w, 22, 7) : cx.rect(X - w / 2, p[1] - 11, w, 22); cx.fillStyle = 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#F4A622'; cx.stroke(); cx.fillStyle = '#F4A622'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(g.s, X, p[1] + .5);
     }
   }
-  function decal(k) { const b = Sim.G.brand, p = S(k.x + 1.21, k.y - 1.0, 2.35), q = z / 100; cx.save(); cx.transform(RX[1] * q, -UP[1] * q, 0, UP[2] * q, p[0], p[1]); cx.save(); cx.scale(1.25, 1.25); CO.draw(cx, b); cx.restore(); cx.fillStyle = b.c1.toUpperCase() === '#EDEDE6' ? '#33393C' : '#2B3236'; cx.font = '700 62px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 145, 64, 300); cx.restore(); }
+  function decal(k) { const b = Sim.G.brand, p = S(k.x + 1.21, k.y - 1.0, 2.35), q = z / 100; cx.save(); cx.transform(RX[1] * q, -UP[1] * q, 0, UP[2] * q, p[0], p[1]); cx.save(); cx.scale(1.25, 1.25); CO.draw(cx, b); cx.restore(); cx.fillStyle = b.c1.toUpperCase() === '#EDEDE6' ? '#33393C' : '#2B3236'; CO.fit(cx, b.n, 62, 300); cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 145, 64, 300); cx.restore(); }
 
   /* ---------- 素材 ---------- */
   function spr(n, x, y, h = 0, al = 1, set = sheets) {
@@ -85,6 +85,7 @@ const View = (() => {
     const G = Sim.G; switch (o.t) {
       case 'saw': case 'cnc': case 'qc': case 'pack': case 'weld': case 'imm': return (EQ[o.t].sp || o.t) + (o.lv || 1) + '_' + o.r;
       case 'gas': case 'crush': case 'pell': return EQ[o.t].sp + '_' + o.r;
+      case 'silo': return 'silo' + Sim.scrLv() + '_' + o.r;
       case 'rack': { const n = G.objs.filter(q => q.t === 'rack'), i = n.indexOf(o), f = Sim.clamp(G.raw / EQ.rack.store - i, 0, 1); const c = Math.ceil(f * 3); return (c ? EQ.rack.sp || 'rack' : 'rack') + c + '_' + o.r; }
       case 'store': { const n = G.objs.filter(q => q.t === 'store'), i = n.indexOf(o), f = Sim.clamp(G.fg / EQ.store.fg - i, 0, 1); return 'store' + Math.ceil(f * 3) + '_0'; }
       case 'brk': return 'break_' + o.r; case 'conv': return convKind(o); case 'fork': return 'charger_' + o.r; case 'cant': return 'cant_' + o.r; default: return o.t + '_' + o.r;
@@ -209,7 +210,7 @@ const View = (() => {
     for (const o of L) { if (o.id === edit.id) continue; if (o.t === prev) { box(o, '#8FC7DB', 'rgba(110,190,220,.16)'); tag(o, a++ ? EQ[prev].n : '上一站 ' + EQ[prev].n, '#8FC7DB', 1); } else if (o.t === next) { box(o, '#F4A622', 'rgba(244,166,34,.16)'); tag(o, b++ ? EQ[next].n : '下一站 ' + EQ[next].n, '#F4A622', 1); } }
     if (t === 'rack' || t === 'store') d.filter(p => p.t === (t === 'rack' ? 'wraw' : 'wfg')).forEach((p, i) => { if (!i) tag({ t: 'store', x: p.x, y: p.y, r: 0 }, t === 'rack' ? '材料從這裡進來' : '成品從這裡出去', t === 'rack' ? '#8FC7DB' : '#F4A622', 1); });
   }
-  function thumb(c, n) { const a = ATLAS[n]; if (!a) return; const r = Math.min(3, devicePixelRatio || 1), w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h; const g = c.getContext('2d'), k = Math.min(w * .92 / a[3], h * .92 / a[4]); g.imageSmoothingQuality = 'high'; g.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], (w - a[3] * k) / 2, (h - a[4] * k) / 2, a[3] * k, a[4] * k); }
+  function thumb(c, n) { const a = ATLAS[n]; if (!a) return; if (!sheets[a[0]]) { need([n]).then(() => c.isConnected && thumb(c, n)).catch(() => {}); return; } const r = Math.min(3, devicePixelRatio || 1), w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h; const g = c.getContext('2d'), k = Math.min(w * .92 / a[3], h * .92 / a[4]); g.imageSmoothingQuality = 'high'; g.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], (w - a[3] * k) / 2, (h - a[4] * k) / 2, a[3] * k, a[4] * k); }
   function hit(sx, sy) { for (let i = order.length - 1; i >= 0; i--) { const { o, r } = order[i]; for (let h = 0; h <= hgt(o.t); h += .35) { const p = inv(sx, sy, h); if (p[0] > r[0] - .1 && p[0] < r[2] + .1 && p[1] > r[1] - .1 && p[1] < r[3] + .1) return o; } } const p = inv(sx, sy), x = Math.floor(p[0] / 2), y = Math.floor(p[1] / 2); return Sim.G.objs.find(o => { if ((o.f || 0) !== floor) return 0; const r = Layout.rect(o); return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }); }
   function hitMan(sx, sy) { let b = null, bd = 20; for (const a of agents.values()) { const p = S(a.x, a.y, .9), d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; b = a.p; } } return b; }
   const people = () => [...agents.values()], forks = () => fk.filter(f => !f.used).map(f => { const c = Layout.center(f.o); return [c[0], c[1] - .1, (f.o.r * 2 + 6) * Math.PI / 4]; });

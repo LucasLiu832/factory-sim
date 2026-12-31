@@ -49,6 +49,8 @@ const MARK = {
   }
 };
 const CO = {
+  /* 招牌上的公司名稱：太長就把字縮小，全部都要看得到。回傳寬度 */
+  fit(c, s, px, max, min = .5) { const f = v => { c.font = `700 ${v}px "Noto Sans TC",sans-serif`; return c.measureText(s).width; }; let w = f(px); if (w > max) w = f(Math.max(px * min, px * max / w)); return Math.min(max, w); },
   brand: () => ({ n: '我的工廠', shape: 'hex', sym: 'gear', tx: '鋼', c1: '#F4A622', c2: '#14191B', uni: '#1F3A5F', pants: '#2A3036', vest: 1, vc: '#F26A1B', helm: { op: '#F2F2EC', lead: '#F4B41A', tech: '#2467B3', mgr: '#C8321F' }, glove: '#D9D3C4' }),
   ppe: () => ({ helm: 1, gog: 1, glove: 1, shoe: 1, ear: 0, mask: 0 }),
   sup: ind => (SUPS[ind] || SUPS.metal).map(() => ({ k: 1, n: 0, late: 0, bad: 0, q: 0, qn: 0 })),
