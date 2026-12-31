@@ -178,7 +178,7 @@ const Sim = (() => {
   const vt = () => DIFFS[G.diff].vat ? .05 : 0;
   const bill = (o, q) => { const v = q * o.p; G.m.rev += v; G.m.sold += q; G.vat += v * vt(); G.ar.push({ c: o.c, v: v * (W.noship ? .9 : 1) * (1 + vt()), due: now() + o.terms * DAY }); };
   function shipping() {
-    if (G.flags.storm) return; let trucks = SITES[G.site].docks.length * (W.tpd || 3) + Yard.F.dk; const own = Corp.P ? Corp.P.fleet : 0; let ft = own; if (G.flags.driver) trucks = Math.max(1, own);
+    if (G.flags.storm) return; let trucks = Yard.F.tk; const own = Corp.P ? Corp.P.fleet : 0; let ft = own; if (G.flags.driver) trucks = Math.max(1, own);
     for (const o of G.orders.slice().sort((a, b) => a.due - b.due)) {
       const c = CLIENTS[o.c];
       while (trucks > 0 && o.sent < o.q && G.fg > 0) {

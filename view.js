@@ -18,7 +18,7 @@ const View = (() => {
   function spriteTo(g, n, p, zz, al = 1) { const a = ATLAS[n]; if (!a || !sheets[a[0]]) return; const k = zz / PPM / a[7]; if (al !== 1) g.globalAlpha = al; g.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], p[0] - a[5] * k, p[1] - a[6] * k, a[3] * k, a[4] * k); if (al !== 1) g.globalAlpha = 1; }
   async function load(site, prog) {
     const get = (src, k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { prog && prog(k); ok(i); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    const l = [need(indSprites())]; for (let i = 0; i < ATLAS_N; i++) if (!sheets[i]) l.push(get(`img/a${i}.webp`, 'a').then(m => { sheets[i] = m; if (i >= ATLAS_P) raws[i] = m; })); for (let i = ATLAS_P; i < ATLAS_N; i++) if (!masks[i]) l.push(get(`img/m${i}.webp`, 'm').then(m => masks[i] = m)); l.push(Slice.load(['plate_0', 'dockin_0', 'tree_0'])); await Promise.all(l); wear();
+    const l = [need(indSprites())]; for (let i = 0; i < ATLAS_N; i++) if (!sheets[i]) l.push(get(`img/a${i}.webp`, 'a').then(m => { sheets[i] = m; if (i >= ATLAS_P) raws[i] = m; })); for (let i = ATLAS_P; i < ATLAS_N; i++) if (!masks[i]) l.push(get(`img/m${i}.webp`, 'm').then(m => masks[i] = m)); l.push(Slice.load(['plate_0', 'tree_0'].concat(Object.keys(SLC).filter(k => /^port/.test(k))))); await Promise.all(l); wear();
   }
   function init(c) { cv = c; cx = c.getContext('2d'); size(); addEventListener('resize', size); }
   function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; grade = null; }
@@ -62,12 +62,17 @@ const View = (() => {
     const G = Sim.G, D = SITES[G.site], b = G.brand, x = D.w - 4.4, y = D.h * 2, p = S(x, y, 3.05), k = z / 100; cx.save(); cx.transform(RX[0] * k, -UP[0] * k, 0, UP[2] * k, p[0], p[1]);
     cx.font = '700 86px "Noto Sans TC",sans-serif'; const w = Math.min(720, cx.measureText(b.n).width), T = 150 + w + 60; cx.translate((880 - T) / 2, 0); cx.fillStyle = 'rgba(16,21,24,.95)'; cx.fillRect(0, 0, T, 150); cx.fillStyle = b.c1; cx.fillRect(0, 144, T, 6); cx.save(); cx.translate(22, 14); cx.scale(1.2, 1.2); CO.draw(cx, b); cx.restore(); cx.fillStyle = '#F2F2EC'; cx.font = '700 86px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 165, 76, 720); cx.restore();
   }
-  /* 往戶外晾片區的開口 */
+  /* 牆上的門：通原料倉庫、成品倉庫和戶外晾片區。左牆和後牆畫門框和門後的樣子，右邊和前面畫門外的地面 */
+  const gates = () => { const A = edit && edit.A || Sim.A, l = []; if (!A) return l; const D = SITES[Sim.G.site]; for (const d of A.doors) l.push({ x: d.x, y: d.y, e: d.e, k: d.adj ? d.t === 'wraw' ? 'w' : 'f' : 'o', s: '通' + YT[d.t].n + (d.adj ? '' : '，要走戶外') }); const s = A.side; if (s) l.push({ x: s.x, y: s.y, e: s.x < 1 ? 0 : s.x >= D.w - 1 ? 1 : 2, k: 'd', s: '往戶外晾片區' }); return l; };
   function opening(D, lb) {
-    const s = Sim.A && Sim.A.side; if (!s) return; const x = s.x * 2, y = s.y * 2, e = x < 1 ? 0 : x > D.w * 2 - 3 ? 1 : 2; const c = e === 0 ? [0, y + 1] : e === 1 ? [D.w * 2, y + 1] : [x + 1, D.h * 2];
-    if (!lb) { const w = 1.5, P = e === 2 ? [[c[0] - w, c[1], 0], [c[0] + w, c[1], 0], [c[0] + w, c[1], 3.4], [c[0] - w, c[1], 3.4]] : [[c[0], c[1] - w, 0], [c[0], c[1] + w, 0], [c[0], c[1] + w, 3.4], [c[0], c[1] - w, 3.4]]; const F = (a, f) => { cx.beginPath(); a.forEach((q, i) => i ? cx.lineTo(...S(...q)) : cx.moveTo(...S(...q))); cx.closePath(); cx.fillStyle = f; cx.fill(); };
-      if (e !== 1) { F(P, '#c9d6d6'); const m = P.map(q => [...q]); m[2][2] = m[3][2] = 1.1; F(m, '#8d938c'); cx.strokeStyle = '#D69E28'; cx.lineWidth = Math.max(1.5, z * .12); cx.beginPath(); [P[0], P[3], P[2], P[1]].forEach((q, i) => i ? cx.lineTo(...S(...q)) : cx.moveTo(...S(...q))); cx.stroke(); } quad(e === 2 ? c[0] - w : e ? c[0] - .9 : c[0], e === 2 ? c[1] - .9 : c[1] - w, e === 2 ? c[0] + w : e ? c[0] : c[0] + .9, e === 2 ? c[1] : c[1] + w, 'rgba(214,158,40,.4)'); return; }
-    const p = S(c[0], c[1], e === 1 ? .6 : 4); cx.font = '700 13px "Noto Sans TC",sans-serif'; const t = '往戶外晾片區', w = cx.measureText(t).width + 14, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6); if (p[0] < -40 || p[0] > W + 40) return; cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, p[1] - 11, w, 22, 7) : cx.rect(X - w / 2, p[1] - 11, w, 22); cx.fillStyle = 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#F4A622'; cx.stroke(); cx.fillStyle = '#F4A622'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, X, p[1] + .5);
+    for (const g of gates()) {
+      const x = g.x * 2 + 1, y = g.y * 2 + 1, c = [[0, y], [D.w * 2, y], [x, D.h * 2], [x, 0]][g.e];
+      if (!lb) {
+        const n = `port_${g.k}_${'lrbq'[g.e]}`, p = S(c[0], c[1]); if (g.e === 1 || g.e === 3) { Slice.spr(cx, n, p, z); continue; }
+        const at = (t, o, h) => g.e ? S(c[0] + t, c[1] - o, h) : S(c[0] + o, c[1] + t, h); for (const q of [[at(-1.82, 0, 0), at(1.82, 0, 0), at(1.82, 0, 3.64), at(-1.82, 0, 3.64)], [at(-1.8, .5, 0), at(1.8, .5, 0), at(1.8, .1, 1.1), at(-1.8, .1, 1.1)]]) { cx.save(); cx.beginPath(); q.forEach((a, i) => i ? cx.lineTo(...a) : cx.moveTo(...a)); cx.closePath(); cx.clip(); Slice.spr(cx, n, p, z); cx.restore(); } continue;
+      }
+      const p = S(c[0] + (g.e === 1 ? 2.6 : 0), c[1] - (g.e === 3 ? 2.6 : 0), g.e % 2 ? .2 : 4.3); if (p[0] < -40 || p[0] > W + 40) continue; cx.font = '700 13px "Noto Sans TC",sans-serif'; const w = cx.measureText(g.s).width + 14, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6); cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, p[1] - 11, w, 22, 7) : cx.rect(X - w / 2, p[1] - 11, w, 22); cx.fillStyle = 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.2; cx.strokeStyle = '#F4A622'; cx.stroke(); cx.fillStyle = '#F4A622'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(g.s, X, p[1] + .5);
+    }
   }
   function decal(k) { const b = Sim.G.brand, p = S(k.x + 1.21, k.y - 1.0, 2.35), q = z / 100; cx.save(); cx.transform(RX[1] * q, -UP[1] * q, 0, UP[2] * q, p[0], p[1]); cx.save(); cx.scale(1.25, 1.25); CO.draw(cx, b); cx.restore(); cx.fillStyle = b.c1.toUpperCase() === '#EDEDE6' ? '#33393C' : '#2B3236'; cx.font = '700 62px "Noto Sans TC",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(b.n, 145, 64, 300); cx.restore(); }
 
@@ -109,7 +114,7 @@ const View = (() => {
     const G = Sim.G, live = new Set(); let li = 0; const nf = G.objs.filter(o => o.t === 'fork'); fk = nf.map(o => ({ o, used: false }));
     for (const p of G.staff) {
       if (!Sim.on(p) || p.role === 'sales' || G.flags.storm || !G.open) continue; live.add(p.id); let a = agents.get(p.id);
-      if (!a) { const d = SITES[G.site].docks[0]; a = { p, x: d * 2 + 1, y: 1, path: [], dir: 2, ph: Math.random() * 6, jx: (Math.random() - .5) * .7, jy: (Math.random() - .5) * .7, wait: 0, goal: '', fresh: 1 }; agents.set(p.id, a); }
+      if (!a) { const d = Sim.A.doors[0] || { x: SITES[G.site].w >> 1, y: 0 }; a = { p, x: d.x * 2 + 1, y: d.y * 2 + 1, path: [], dir: 2, ph: Math.random() * 6, jx: (Math.random() - .5) * .7, jy: (Math.random() - .5) * .7, wait: 0, goal: '', fresh: 1 }; agents.set(p.id, a); }
       a.p = p; a.fork = p.role === 'logi' && li < nf.length; if (p.role === 'logi') { if (a.fork) fk[li].used = true; li++; }
       if (p.role === 'op' || p.role === 'qa') {
         const o = p.at && G.objs.find(o => o.id === p.at); if (o) { const i = (o.ops || []).indexOf(p.id), q = Layout.local(o, (EQ[o.t].ops || IMMP)[Math.max(0, i)]), k = o.id + ',' + i + ',' + o.x + ',' + o.y + ',' + o.r; if (a.goal !== k) { a.goal = k; a.obj = o; go(a, q[0], q[1], 1); } } else if (a.goal !== 'idle') { a.goal = 'idle'; a.obj = null; roam(a); }
@@ -132,7 +137,7 @@ const View = (() => {
     for (const k of trucks) { if (k.leave) { k.v = Math.min(9, k.v + dt * 5); k.y -= k.v * dt; if (k.y < -34) { k.leave = 0; k.y = -34; k.v = 9; k.in = 1; } } else if (k.in) { const d = -5.4 - k.y; k.y += Math.max(.5, Math.min(9, d * .9)) * dt; if (d < .1) { k.y = -5.4; k.in = 0; } } }
   }
   function depart() { const k = trucks.find(k => !k.leave && !k.in); if (k) { k.leave = 1; k.v = 0; } }
-  function reset() { agents.clear(); trucks = SITES[Sim.G.site].docks.map(d => ({ x: d * 2 + 1, y: -5.4, v: 0 })); rebuild(); }
+  function reset() { agents.clear(); trucks = []; rebuild(); }
   function rebuild() { Sim.relayout(); sort(); for (const a of agents.values()) { if (a.obj && a.obj.f === 9) a.obj = null; a.goal = ''; a.path = []; a.next = null; } if (Sim.G.open) Sim.assign(); sync(); }
 
   /* ---------- 繪製 ---------- */
@@ -140,7 +145,7 @@ const View = (() => {
   function glow(x, y, h, c, r) { const p = S(x, y, h), R = r * z, g = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); g.addColorStop(0, c); g.addColorStop(.25, c.replace(/[\d.]+\)$/, '.35)')); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); cx.fillStyle = g; cx.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); }
   function draw() {
     const G = Sim.G; if (!G) return; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#0c1012'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
-    const D = dim(G.site); if (floor) deck(D); else if (Slice.im.plate_0) { Slice.blit(cx, Slice.plate(D.w, D.h, D.docks), S(0, 0), z); sign(); opening(D, 0); }
+    const D = dim(G.site); if (floor) deck(D); else if (Slice.im.plate_0) { Slice.blit(cx, Slice.plate(D.w, D.h, []), S(0, 0), z); sign(); opening(D, 0); }
     cx.lineWidth = 1; if (!floor) for (const o of G.objs) if (o.t === 'aisle') { quad(o.x * 2, o.y * 2, o.x * 2 + 2, o.y * 2 + 2, 'rgba(120,150,140,.20)'); const n = (dx, dy) => G.objs.some(q => q.t === 'aisle' && q.x === o.x + dx && q.y === o.y + dy); cx.strokeStyle = 'rgba(214,158,40,.85)'; cx.lineWidth = Math.max(1.2, z * .09); const e = (a, b, c, d) => { cx.beginPath(); cx.moveTo(...S(a, b)); cx.lineTo(...S(c, d)); cx.stroke(); }, x = o.x * 2, y = o.y * 2; if (!n(-1, 0)) e(x + .06, y, x + .06, y + 2); if (!n(1, 0)) e(x + 1.94, y, x + 1.94, y + 2); if (!n(0, -1)) e(x, y + .06, x + 2, y + .06); if (!n(0, 1)) e(x, y + 1.94, x + 2, y + 1.94); }
     if (edit) { cx.strokeStyle = 'rgba(190,225,225,.28)'; cx.lineWidth = 1; cx.beginPath(); for (let x = 0; x <= D.w; x++) { cx.moveTo(...S(x * 2, 0)); cx.lineTo(...S(x * 2, D.h * 2)); } for (let y = 0; y <= D.h; y++) { cx.moveTo(...S(0, y * 2)); cx.lineTo(...S(D.w * 2, y * 2)); } cx.stroke(); }
     const hid = edit && edit.id; for (const { o } of order) { if (o.id === hid) continue; const c = Layout.center(o), n = name(o); if (ATLAS[n + '_s']) spr(n + '_s', c[0], c[1], 0, .62); }
@@ -200,13 +205,13 @@ const View = (() => {
   function stations() {
     const L = Sim.G.objs.filter(o => (o.f || 0) === floor), t = edit.t, prev = t && flowPrev(t), next = t && flowNext(t);
     if (!t) { for (const o of L) { const i = FLOW.indexOf(o.t); if (o.t === 'store' && L.some(q => q !== o && q.t === 'store' && (o.y - q.y) * 99 + o.x - q.x > 0 && Math.abs(q.x - o.x) <= EQ.store.w + 1 && Math.abs(q.y - o.y) <= EQ.store.h + 1)) continue; /* 成品區連在一起時只標一次 */ if (i >= 0) tag(o, String(i + 1), '#F4A622', 1); } return; }
-    if (FLOW.indexOf(t) < 0) return; const d = SITES[Sim.G.site].docks; let a = 0, b = 0;
+    if (FLOW.indexOf(t) < 0) return; const d = (edit.A || Sim.A).doors; let a = 0, b = 0;
     for (const o of L) { if (o.id === edit.id) continue; if (o.t === prev) { box(o, '#8FC7DB', 'rgba(110,190,220,.16)'); tag(o, a++ ? EQ[prev].n : '上一站 ' + EQ[prev].n, '#8FC7DB', 1); } else if (o.t === next) { box(o, '#F4A622', 'rgba(244,166,34,.16)'); tag(o, b++ ? EQ[next].n : '下一站 ' + EQ[next].n, '#F4A622', 1); } }
-    if (t === 'rack' || t === 'store') d.forEach((x, i) => { const o = { t: 'store', x, y: 0, r: 0 }; if (!i) tag(o, t === 'rack' ? '從這裡進貨' : '從這裡出貨', t === 'rack' ? '#8FC7DB' : '#F4A622', 1); });
+    if (t === 'rack' || t === 'store') d.filter(p => p.t === (t === 'rack' ? 'wraw' : 'wfg')).forEach((p, i) => { if (!i) tag({ t: 'store', x: p.x, y: p.y, r: 0 }, t === 'rack' ? '材料從這裡進來' : '成品從這裡出去', t === 'rack' ? '#8FC7DB' : '#F4A622', 1); });
   }
   function thumb(c, n) { const a = ATLAS[n]; if (!a) return; const r = Math.min(3, devicePixelRatio || 1), w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h; const g = c.getContext('2d'), k = Math.min(w * .92 / a[3], h * .92 / a[4]); g.imageSmoothingQuality = 'high'; g.drawImage(sheets[a[0]], a[1], a[2], a[3], a[4], (w - a[3] * k) / 2, (h - a[4] * k) / 2, a[3] * k, a[4] * k); }
   function hit(sx, sy) { for (let i = order.length - 1; i >= 0; i--) { const { o, r } = order[i]; for (let h = 0; h <= hgt(o.t); h += .35) { const p = inv(sx, sy, h); if (p[0] > r[0] - .1 && p[0] < r[2] + .1 && p[1] > r[1] - .1 && p[1] < r[3] + .1) return o; } } const p = inv(sx, sy), x = Math.floor(p[0] / 2), y = Math.floor(p[1] / 2); return Sim.G.objs.find(o => { if ((o.f || 0) !== floor) return 0; const r = Layout.rect(o); return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }); }
   function hitMan(sx, sy) { let b = null, bd = 20; for (const a of agents.values()) { const p = S(a.x, a.y, .9), d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; b = a.p; } } return b; }
   const people = () => [...agents.values()], forks = () => fk.filter(f => !f.used).map(f => { const c = Layout.center(f.o); return [c[0], c[1] - .1, (f.o.r * 2 + 6) * Math.PI / 4]; });
-  return { need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
+  return { gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
 })();

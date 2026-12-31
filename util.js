@@ -48,7 +48,7 @@ const Util = {
     const ce = Layout.center(src[0]), far = o => { const p = Layout.center(o); return Math.hypot(p[0] - ce[0], p[1] - ce[1]); }, todo = src.slice(1).concat(l.filter(o => (this.need(o) || {})[t])).sort((a, b) => far(a) - far(b));
     for (const o of todo) {
       const goal = new Set(this.cells(o, S, 1)), isS = src.includes(o); if (![...goal].some(i => net.has(i))) {
-        const d = new Float32Array(n).fill(1e9), fr = new Int32Array(n).fill(-1), B = []; const push = (i, v) => { d[i] = v; const k = Math.round(v * 10); (B[k] = B[k] || []).push(i); }; for (const i of net) push(i, 0); let e = -1;
+        const d = new Float64Array(n).fill(1e9), fr = new Int32Array(n).fill(-1), B = []; const push = (i, v) => { d[i] = v; const k = Math.round(v * 10); (B[k] = B[k] || []).push(i); }; for (const i of net) push(i, 0); let e = -1;
         out: for (let k = 0; k < B.length; k++) for (const i of B[k] || []) { if (Math.round(d[i] * 10) !== k) continue; if (goal.has(i)) { e = i; break out; } for (const j of this.nb(i, S)) { const v = Math.round((k + (on[j] ? 3 : body[j] ? 17 : 10))) / 10; if (v < d[j] - .01) { push(j, v); fr[j] = i; } } }
         const p = []; while (e >= 0) { if (!on[e]) { on[e] = 1; add.push(e); } p.push(e); e = fr[e]; } grow(p);
       }
