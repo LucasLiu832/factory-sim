@@ -24,7 +24,7 @@ const Store = (() => {
   async function code(s) { const u = await pipe(new TextEncoder().encode(s), new CompressionStream('gzip')); let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return TAG + btoa(t); }
   async function decode(c) {
     const t = c.replace(/\s+/g, ''), i = t.indexOf(TAG); if (i < 0) throw Error('tag'); const b = atob(t.slice(i + TAG.length)), u = Uint8Array.from(b, x => x.charCodeAt(0));
-    const o = JSON.parse(new TextDecoder().decode(await pipe(u, new DecompressionStream('gzip')))); if (!o || !(o.P && Array.isArray(o.P.fac) && o.P.fac.length || o.g)) throw Error('save'); return o;
+    const o = JSON.parse(new TextDecoder().decode(await pipe(u, new DecompressionStream('gzip')))); if (!o || !(o.P && Array.isArray(o.P.fac) && o.P.fac.length || o.g || o.tr)) throw Error('save'); return o;
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   return { put, clear, read, code, decode };

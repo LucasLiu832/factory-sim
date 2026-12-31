@@ -65,7 +65,7 @@ function setInd(k) {
   for (const r in ROLES0) ROLES[r].w = ROLES0[r].w * I.ms;
   for (const z in SITES0) { Object.assign(SITES[z], SITES0[z]); if (I.stg || I.own) { const c = SITES[z], p = presetCost(k, z); c.rent = SITES0[z].rent * I.ms * (I.stg > 2 ? .8 : 1); c.ping = SITES0[z].ping * [1, 1, 5, 25, 30][I.stg]; c.own = Math.ceil((p * .42 + 2.3 * 21 * I.price * q$({ s: 640, m: 1250, l: 2400 }[z]) * .8) / 1e6) * 1e6; c.loan = Math.ceil(p * .62 / 1e6) * 1e6; } else SITES[z].own += Math.ceil(utilCost(z) * .8 / 1e5) * 1e5; }
   I.st.forEach((n, i) => STAGES[i].n = n); BASE_PRICE = I.price; MAT = I.mat; PACKC = I.packc; CLIENTS.splice(0, 99, ...(I.clients || CLIENTS0)); for (const c of CLIENTS) if (c.at && !Object.getOwnPropertyDescriptor(c, 'km')) Object.defineProperty(c, 'km', { get() { return TW.km(Sim.G && Sim.G.county, this.at); }, enumerable: false });
-  HELP = I.help.filter(t => t !== 'brk' && t !== 'cant');
+  HELP = I.help.filter(t => t !== 'brk' && t !== 'cant').flatMap(t => t === 'aisle' ? ['aisle', 'lane'] : [t]);
   if (typeof CAUSES !== 'undefined') { CAUSEB = CAUSEB || { ...CAUSE }; Object.assign(CAUSE, CAUSEB, CAUSES[k] || {}); }
   if (typeof GUIDE !== 'undefined') { GUIDE0 = GUIDE0 || { ...GUIDE }; for (const t in GUIDE) delete GUIDE[t]; Object.assign(GUIDE, GUIDE0, I.guide || {}); } return I;
 }

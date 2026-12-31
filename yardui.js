@@ -4,7 +4,7 @@ const YardUI = U => {
   const { ic, wan, nf, toast, back, show, head } = U, $ = i => document.getElementById(i), C = 4; let el, cv, cx, W = 0, H = 0, dpr = 1, z = 6, ox = 0, oy = 0, on = false, e = null, lot = {}, ord = [], t = 0, cars = [], flow = true, spawnT = 0;
   const RX = [.8192, .5736], UP = [-.3838, .5481, .7431], S = (x, y, h = 0) => [ox + (x * RX[0] + y * RX[1]) * z, oy - (x * UP[0] + y * UP[1] + h * UP[2]) * z], inv = (sx, sy) => { const a = (sx - ox) / z, b = -(sy - oy) / z, D = RX[0] * UP[1] - RX[1] * UP[0]; return [(a * UP[1] - RX[1] * b) / D, (RX[0] * b - a * UP[0]) / D]; };
   const G = () => Sim.G, dim = () => LOT[G().site], BK = { hall: 8.5, wraw: 6.6, wfg: 6.6, off: 11.4, dry: 4 }, key = o => { const r = o.r || 0; return o.t === 'hall' ? 'hall' + (G().yard.sol ? 'S' : '') + '_' + r : o.t === 'dry' ? 'dry_' + r % 2 : BK[o.t] ? o.t + '_0' : o.t === 'gas' ? 'gas_' + r : 'y_' + o.t + '_' + r; }, mid = o => { const a = Yard.rect(o); return [(a[0] + a[2]) / 2 * C, (a[1] + a[3]) / 2 * C]; }, m4 = a => a.map(v => v * C);
-  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
+  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(Power.m.dpr, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
   function home() { const [w, h] = dim(), pw = (w * RX[0] + h * RX[1]) * C, ph = (w * .3838 + h * .5481) * C, bt = 250; z = Math.min(W * 1.0 / pw, (H - bt - 100) / ph); if (W > 700) z = Math.min(z * 1.1, 12); ox = oy = 0; const p = S(w * 2, h * 1.75); ox = W / 2 - p[0]; oy = 100 + (H - bt - 110) / 2 - p[1]; }
   /* 拿起倉庫時，接著的碼頭跟著一起動 */
   const cur = () => e && e.L && !e.bad ? e.L.filter(o => o.id !== -1) : G().yard.o;
@@ -103,5 +103,5 @@ const YardUI = U => {
     if (!el) init(); on = true; el.hidden = false; el.classList.add('ld'); e = null; cars = []; spawnT = 0; const st = G().site; Yard.calc(G()); try { await Promise.all([Slice.load(Object.keys(SLC).filter(k => !/^(plate|tree|port)/.test(k) && !(/^hall/.test(k) && k.startsWith('hallS') !== !!G().yard.sol))), View.need(Object.keys(ATLAS).filter(k => k.startsWith('y_'))), lot[st] ? 0 : new Promise((ok, no) => { const i = new Image(); i.onload = () => { lot[st] = i; ok(); }; i.onerror = no; i.src = `img/lot_${st}.webp`; })]); } catch (x) { toast('bad', '戶外畫面沒有載入，請再試一次'); A.back(); return; }
     if (!on) return; el.classList.remove('ld'); size(); home(); sort(); hud();
   }
-  return { open, secp, secn, pick: o => hold(o), get on() { return on; }, frame: dt => { step(dt); draw(); }, A, zoomAt: zoom, close: () => { if (on) A.back(); } };
+  return { open, secp, secn, pick: o => hold(o), get on() { return on; }, get still() { return !!e; }, frame: dt => { step(dt); draw(); }, A, zoomAt: zoom, close: () => { if (on) A.back(); } };
 };

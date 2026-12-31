@@ -22,7 +22,7 @@ const Adm = {
     for (const r of ['adm', 'buy']) if (!G.cands.some(c => c.role === r)) Sim.reCand(r); if (!G.open && !G.adm) this.start(G);
   },
   /* ---------- 座位 ---------- */
-  cap(G = this.G) { return Math.max(16, Math.floor(this.area(G) / 9)); },
+  cap(G = this.G) { return Math.max(0, Math.max(16, Math.floor(this.area(G) / 9)) + Ofc.extra()); },
   have: r => Sim.G.staff.filter(p => p.role === r).length,
   desk(r) { const G = this.G, i = this.D.findIndex(d => d[0] === r); return this.on(G) ? G.adm.d[i] : 99; },
   /* 有座位、今天有來的人；沒座位的只有一半效果 */

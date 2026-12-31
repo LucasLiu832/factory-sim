@@ -13,7 +13,7 @@ const WalkUI = U => {
     if (st === 0 && G.raw < r * 1.5) add(8, `${W.raw || '原料'}只剩 ${nf(G.raw)} 件份，再不進貨就要停了。`);
     if (p.role === 'qa') add(4, G.rep && G.rep.length ? `我這裡會把不良品攔下來。漏掉的會到客戶手上，賠得更多。` : '每一批都有抽檢，有問題會先隔離。');
     if (p.role === 'logi') { const T = Sim.trans(); add(5, T.max < Math.min(...cap) ? '搬運的路太遠，我一趟一趟跑不完。機台排近一點會差很多。' : '現在搬得過來，走道留寬一點就更順。'); }
-    if (p.role === 'mgr') add(6, `現在最慢的是${STAGES[nk].n}，一天大約 ${nf(cap[nk])} 件。先改善這一站最有效。`); if (p.role === 'cook') add(6, '今天的菜都備好了，中午大家可以吃熱的。'); if (p.role === 'nurse') add(6, '急救箱和用品都有補。有人不舒服，先送來我這裡。');
+    if (p.role === 'clean') { const v = Math.round(G.cl.v); add(6, v > 80 ? '今天掃得差不多了，地上很乾淨。' : Ops.crew().length < Ops.need() ? `廠這麼大，只有我們 ${Ops.crew().length} 個人，掃不完。` : '我照順序掃，先掃走道，再掃機台旁邊。'); } if (p.role === 'mgr') add(6, `現在最慢的是${STAGES[nk].n}，一天大約 ${nf(cap[nk])} 件。先改善這一站最有效。`); if (p.role === 'cook') add(6, '今天的菜都備好了，中午大家可以吃熱的。'); if (p.role === 'nurse') add(6, '急救箱和用品都有補。有人不舒服，先送來我這裡。');
     if (p.role === 'npc') return G.offers.length ? `有 ${G.offers.length} 位客戶在等報價，業務部在 2 樓。` : '早安。業務、人事和採購在 2 樓，你的辦公室在 3 樓。';
     if (p.role === 'sales') { const o = G.offers[0], bl = Sim.backlog(), lt = G.orders.filter(o => Sim.now() > o.due).length; if (Adm.have('sales') > Adm.desk('sales')) add(8, '我們有人沒有座位，要輪流用電腦，報價變慢了。'); if (lt) add(9, `有 ${lt} 張訂單遲交，客戶一直打來問。`); if (o) add(8, `${CLIENTS[o.c].n}想訂 ${nf(o.q)} ${W.unit}，${o.lead} 天內要出貨。產線趕得出來嗎？`); add(4, bl > 0 ? `手上還有 ${nf(bl)} ${W.unit}沒交，我在跟客戶對出貨日期。` : '最近沒有新訂單，我在打電話找客戶。'); }
     if (p.role === 'buy') { const S = Sim.sups()[G.set.sup || 0], d = G.raw / Math.max(1, r); if (d < 2) add(9, `${W.raw}只夠用 ${d.toFixed(1)} 天，要趕快下單。`); if (G.alu > 1.06) add(7, `${W.raw}最近漲了 ${Math.round((G.alu - 1) * 100)}%，我在找別家比價。`); add(4, `我正在跟${S.n}談價格，現在材料便宜了 ${((1 - Adm.buyK()) * 100).toFixed(1)}%。`); }
@@ -40,19 +40,29 @@ const WalkUI = U => {
   const adj = () => (Yard.F.ports || []).some(p => p.t === 'off'), FN = ['', '接待大廳', '辦公室', '主管樓層'];
   async function office(n) { near = null; card(); await Walk.office(n, U.adm().fac(), U.adm().crowd(n)); head(); near = null; card(); }
   const at = q => { const b = el && el.querySelector('.wb'); if (!b || b.hidden) return; if (!q) { b.style.opacity = 0; return; } b.style.opacity = 1; const w = Math.min(280, innerWidth - 32), x = Math.max(16, Math.min(innerWidth - w - 16, q[0] - w / 2)), y = Math.max(96, Math.min(innerHeight - 400, q[1] - b.offsetHeight - 14)); b.style.transform = `translate(${x}px,${y}px)`; };
-  function head() { const G = Sim.G; if (!el) return; const s = U.speed(); el.querySelector('.wt').innerHTML = `<button data-a="walkoff" class="wp">${ic('back', 20)}離開巡視</button>${Walk.fl ? `<div class="wp"><span>${Walk.fl} 樓　${FN[Walk.fl]}</span></div>` : `<div class="wp"><span>${HR.clock(G.hour, G.set)}</span><button data-a="walkrun" aria-label="${s ? '暫停' : '開始'}">${ic(s ? 'pause' : 'play', 20)}</button></div>`}`; }
+  function head() { const G = Sim.G; if (!el) return; const s = U.speed(); el.querySelector('.wt').innerHTML = `<button data-a="walkoff" class="wp">${ic('back', 20)}離開巡視</button>${Walk.fl ? `<div class="wp"><span>${Walk.fl} 樓　${FN[Walk.fl]}</span></div>` : `<div class="wp"><span>${HR.clock(G.hour, G.set, G.hf ? 30 : -30 * (G.lu || 0))}</span><button data-a="walkrun" aria-label="${s ? '暫停' : '開始'}">${ic(s ? 'pause' : 'play', 20)}</button></div>`}`; }
   async function open(fl) {
     if (busy || Walk.on) return; busy = true; el = $('walk'); el.hidden = false; el.classList.add('ld'); el.querySelector('.wl').innerHTML = '<p>正在走進' + (+fl ? '行政樓' : '廠房') + '…</p><div class="bar"><i></i></div>'; near = null; card();
-    const on = n => { near = n; card(); }; on.pos = at;
+    const on = n => { near = n; card(); }; on.pos = at; U.ops().enter();
     try { await Walk.open($('wcv'), k => { const i = el.querySelector('.wl i'); if (i) i.style.width = Math.min(100, k * 100) + '%'; }, on, k => { if (k.p) k.p.id > 0 && U.who(k.p.id); else if (k.o) U.mach(k.o.id); }); if (+fl) await office(+fl); el.classList.remove('ld'); head(); el.querySelector('.wh').classList.remove('off'); setTimeout(() => el && el.querySelector('.wh').classList.add('off'), 6000); }
     catch (e) { console.log(e); el.hidden = true; toast('bad', '這支裝置目前無法開啟巡視'); } busy = false;
   }
+  /* 立體旋轉：跟巡視共用同一個 3D 畫面，墊在廠房畫面底下 */
+  async function orbOn() {
+    if (busy || Walk.on || Walk.orb) return; busy = true; el = $('walk'); el.hidden = false; el.classList.add('ld'); el.querySelector('.wl').innerHTML = '<p>正在準備立體畫面…</p><div class="bar"><i></i></div>'; near = null; card(); let ok = 0;
+    try { await Walk.open($('wcv'), k => { const i = el.querySelector('.wl i'); if (i) i.style.width = Math.min(100, k * 100) + '%'; }, () => { }, () => { }); const D = SITES[Sim.G.site], o = { x: D.w, y: D.h, a: -1.05, e: .82, d: 60 }; Walk.orbit(o); View.orb = o; View.home(Sim.G.site); el.classList.add('orb'); ok = 1; } catch (e) { console.log(e); el.hidden = true; toast('bad', '這支裝置目前無法開啟立體畫面'); } el.classList.remove('ld'); busy = false; return ok;
+  }
+  /* 排辦公室：進到某一層，從空中看 */
+  async function ofIn(n, o) { orbOff(); if (busy || Walk.on) return; busy = true; el = $('walk'); el.hidden = false; el.classList.add('ld'); el.querySelector('.wl').innerHTML = '<p>正在準備辦公室…</p><div class="bar"><i></i></div>'; near = null; card(); let ok = 0; try { await Walk.open($('wcv'), k => { const i = el.querySelector('.wl i'); if (i) i.style.width = Math.min(100, k * 100) + '%'; }, () => { }, () => { }); await Walk.office(n, U.adm().fac(), U.adm().crowd(n)); Walk.orbit(o); el.classList.add('orb'); ok = 1; } catch (e) { console.log(e); el.hidden = true; toast('bad', '這支裝置目前無法開啟立體畫面'); } el.classList.remove('ld'); busy = false; return ok; }
+  async function snap(n) { if (Walk.on || Walk.orb || busy) return null; const ok = await ofIn(n, { x: 6, y: 6, a: 2.18, e: .84, d: 25.5 }); if (!ok) return null; const r = Walk.snap(780, 630); orbOff(); return r; }
+  function orbOff() { if (!Walk.orb) return; Walk.orbit(null); Walk.close(); View.orb = null; const e = $('walk'); e.classList.remove('orb'); e.hidden = true; }
+  function orbFrame(dt) { Walk.orbStep(dt); if (Walk.lost) { orbOff(); toast('warn', '立體畫面中斷了，已回到原本的畫面'); U.render(); return; } Walk.draw(); View.draw(); }
   function close() { if (!Walk.on) return; Walk.close(); $('walk').hidden = true; near = null; }
   /* 電腦：F 跟面前的人、機台或門互動，再按一次關掉視窗 */
   addEventListener('keydown', e => {
     if (!Walk.on || busy || e.repeat || e.code !== 'KeyF' || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.preventDefault();
     const m = $('modal'); if (m.className) { const x = m.querySelector('[data-a="close"]'); if (x) x.click(); return; } const c = el.querySelector('.wc'), b = !c.hidden && (c.querySelector('.btn') || c.querySelector('button')); if (b) b.click();
   });
-  let ht = 0; function frame(dt, n) { Walk.step(dt); if (Walk.lost) { close(); toast('warn', Walk.look ? '巡視畫面中斷了，請再進去一次' : '這支手機跑不動細緻畫面，已改用簡單畫面，請再進去一次'); return; } Walk.draw(); if (n - ht > 700) { ht = n; head(); card(); Walk.fresh(); } }
-  return { open, close, frame, head, talk, ACT: { walk: () => open(), walkfl: n => office(+n), walkhall: () => { Walk.hall(); near = null; card(); head(); }, walkoff: () => { close(); U.render(); }, walkrun: () => { U.toggle(); head(); } } };
+  let ht = 0; function frame(dt, n) { Walk.step(dt); if (Walk.lost) { close(); toast('warn', Walk.look ? '巡視畫面中斷了，請再進去一次' : '這支手機跑不動細緻畫面，已改用簡單畫面，請再進去一次'); return; } Walk.draw(); U.ops().tick(n); if (n - ht > 700) { ht = n; head(); card(); Walk.fresh(); } }
+  return { ofIn, snap, orbOn, orbOff, orbFrame, open, close, frame, head, talk, ACT: { walk: () => { orbOff(); open(); }, walkfl: n => office(+n), walkhall: () => { Walk.hall(); near = null; card(); head(); }, walkoff: () => { close(); U.render(); }, walkrun: () => { U.toggle(); head(); } } };
 };

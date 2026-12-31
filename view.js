@@ -8,8 +8,9 @@ const View = (() => {
   const body = t => { const I = IW(); return I.body && I.body[t] || BODY[t]; }, lamp = t => { const I = IW(); return I.eq ? I.lamp[t] : LAMP[t]; }, hgt = t => { const I = IW(); return I.hgt && I.hgt[t] || HGT[t]; };
   const IMMP = [[1.55, 2.9]];
   let floor = 0, cv, cx, W, H, dpr, z = 24, ox = 0, oy = 0, sheets = [], order = [], agents = new Map(), trucks = [], t = 0, sparks = 0, flow = false, edit = null, grade = null, fk = [];
-  const S = (x, y, h = 0) => [ox + (x * RX[0] + y * RX[1]) * z, oy - (x * UP[0] + y * UP[1] + h * UP[2]) * z];
-  const inv = (sx, sy, h = 0) => { const a = (sx - ox) / z, b = -(sy - oy) / z - h * UP[2], D = RX[0] * UP[1] - RX[1] * UP[0]; return [(a * UP[1] - RX[1] * b) / D, (RX[0] * b - a * UP[0]) / D]; };
+  let orb = null, dt3 = 0;                                       // 立體旋轉時的鏡頭 { x, y, a, e, d }
+  const S = (x, y, h = 0) => orb ? Walk.oS(x, y, h) : [ox + (x * RX[0] + y * RX[1]) * z, oy - (x * UP[0] + y * UP[1] + h * UP[2]) * z];
+  const inv = (sx, sy, h = 0) => { if (orb) return Walk.oInv(sx, sy, h); const a = (sx - ox) / z, b = -(sy - oy) / z - h * UP[2], D = RX[0] * UP[1] - RX[1] * UP[0]; return [(a * UP[1] - RX[1] * b) / D, (RX[0] * b - a * UP[0]) / D]; };
   const depth = (x, y) => x * .5736 - y * .8192;
 
   /* 這個產業用得到的素材圖，其他產業的不載入 */
@@ -21,19 +22,20 @@ const View = (() => {
     const l = [need(indSprites())]; for (let i = 0; i < ATLAS_N; i++) if (!sheets[i]) l.push(get(`img/a${i}.webp`, 'a').then(m => { sheets[i] = m; if (i >= ATLAS_P) raws[i] = m; })); for (let i = ATLAS_P; i < ATLAS_N; i++) if (!masks[i]) l.push(get(`img/m${i}.webp`, 'm').then(m => masks[i] = m)); l.push(Slice.load(['plate_0', 'tree_0'].concat(Object.keys(SLC).filter(k => /^port/.test(k))))); await Promise.all(l); wear();
   }
   function init(c) { cv = c; cx = c.getContext('2d'); size(); addEventListener('resize', size); }
-  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; grade = null; }
+  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(Power.m.dpr, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; grade = null; }
   const dim = s => floor ? { w: F2[s][0], h: F2[s][1] } : SITES[s];
   function home(site, full, bottom = 250) {
+    if (orb) { const D = SITES[site], w = D.w * 2, h = D.h * 2; orb.x = w / 2; orb.y = h / 2; const c = Math.abs(Math.cos(orb.a)), k = Math.abs(Math.sin(orb.a)), across = w * k + h * c, deep = w * c + h * k, q = Math.tan(.31); orb.d = Math.max(across / 2 / q / (W / H) * .92, deep * .5 / q) + deep * .22; orb.lf = 0; if (edit) { const v = orb.lf = bottom * .36 * 2 * q * orb.d / H / Math.sin(orb.e); orb.x -= Math.cos(orb.a) * v; orb.y -= Math.sin(orb.a) * v; } return; }
     const G = dim(site), w = G.w * 2, h = G.h * 2; const pw = (w * RX[0] + h * RX[1]), ph = (w * .3838 + h * .5481); const Hh = H - bottom - 130;
     z = full ? Math.min(W * .97 / pw, Hh / ph) : Math.max(Math.min(W * 1.9 / pw, 26), W * .97 / pw); if (W > 700) z = Math.min(34, Math.max(z, Math.min(W * .8 / pw, (H - 150) / ph)));
     const os = !full && Sim.G && Sim.G.objs ? Sim.G.objs.filter(o => o.t !== 'dock' && (o.f || 0) === floor && EQ[o.t] && EQ[o.t].cap) : [];
     if (os.length > 3) { const X = os.map(o => { const e = EQ[o.t], r = o.r % 2; return [o.x * 2 + (r ? e.h : e.w), o.y * 2 + (r ? e.w : e.h)]; }), m = i => { const v = X.map(p => p[i]); return [Math.min(...v), Math.max(...v)]; }, a = m(0), b = m(1); return look((a[0] + a[1]) / 2, (b[0] + b[1]) / 2, 130 + Hh / 2); }
     look(w * .5, h * (full ? .5 : .42), 130 + Hh / 2);
   }
-  function look(x, y, sy = H * .45) { ox = oy = 0; const p = S(x, y); ox = W / 2 - p[0]; oy = sy - p[1]; }
+  function look(x, y, sy = H * .45) { if (orb) { orb.x = x; orb.y = y; return; } ox = oy = 0; const p = S(x, y); ox = W / 2 - p[0]; oy = sy - p[1]; }
   const clampPan = () => { const G = SITES[Sim.G.site], c = S(G.w, G.h); ox += Math.max(0, W * .1 - c[0]) - Math.max(0, c[0] - W * .9) ; oy += Math.max(0, H * .15 - c[1]) - Math.max(0, c[1] - H * .8); const p = S(G.w, G.h); };
-  function pan(dx, dy) { ox += dx; oy += dy; const G = dim(Sim.G.site), a = inv(W / 2, H / 2); const x = Sim.clamp(a[0], -2, G.w * 2 + 2), y = Sim.clamp(a[1], -4, G.h * 2 + 2); if (x !== a[0] || y !== a[1]) look(x, y, H / 2); }
-  function zoom(k, sx, sy) { const a = inv(sx, sy), n = Sim.clamp(z * k, 5, 64); z = n; const p = S(a[0], a[1]); ox += sx - p[0]; oy += sy - p[1]; }
+  function pan(dx, dy) { if (orb) { const k = 1 / Walk.oZ(), D = SITES[Sim.G.site], c = Math.cos(orb.a), s = Math.sin(orb.a), v = dy * k / Math.sin(orb.e); orb.x = Sim.clamp(orb.x + c * v - s * dx * k, 0, D.w * 2); orb.y = Sim.clamp(orb.y + s * v + c * dx * k, 0, D.h * 2); return; } ox += dx; oy += dy; const G = dim(Sim.G.site), a = inv(W / 2, H / 2); const x = Sim.clamp(a[0], -2, G.w * 2 + 2), y = Sim.clamp(a[1], -4, G.h * 2 + 2); if (x !== a[0] || y !== a[1]) look(x, y, H / 2); }
+  function zoom(k, sx, sy) { if (orb) { orb.d = Sim.clamp(orb.d / k, 12, 170); return; } const a = inv(sx, sy), n = Sim.clamp(z * k, 5, 64); z = n; const p = S(a[0], a[1]); ox += sx - p[0]; oy += sy - p[1]; }
 
   /* ---------- 制服上色：遮罩 紅=上衣 綠=褲子 藍=手；配件圖集 紅=背心 綠=安全帽 ---------- */
   let masks = [], raws = [], hats = {}, bigs = {};
@@ -108,7 +110,7 @@ const View = (() => {
   const cxy = i => { const w = SITES[Sim.G.site].w; return [(i % w) * 2 + 1, Math.floor(i / w) * 2 + 1]; };
   function near(i) { const g = Sim.A.g; if (g.walk[i]) return i; let b = -1, bd = 1e9; const x = i % g.w, y = (i / g.w) | 0; for (let j = 0; j < g.walk.length; j++) if (g.walk[j]) { const d = Math.abs(j % g.w - x) + Math.abs(((j / g.w) | 0) - y); if (d < bd) { bd = d; b = j; } } return b; }
   function go(a, x, y, exact) {
-    const g = Sim.A.g, e = near(cell(x, y)), s = near(cell(a.x, a.y)); let W_ = g.walk; const av = typeof Walk !== "undefined" && Walk.avoid; if (av) { W_ = Float32Array.from(W_); for (const i of av) if (W_[i]) W_[i] += 30; } const f = Layout.field(g, W_, [e]); a.path = []; if (f.d[s] > 1e8) { a.x = x; a.y = y; return; } let c = s, k = 0; while (c !== e && k++ < 300) { const p = cxy(c); a.path.push([p[0] + a.jx, p[1] + a.jy]); c = f.from[c]; if (c < 0) break; } const p = cxy(e); a.path.push([p[0] + a.jx, p[1] + a.jy]); if (exact) a.path.push([x, y]); if (a.path.length > 1) a.path.shift();
+    const g = Sim.A.g, e = near(cell(x, y)), s = near(cell(a.x, a.y)); let W_ = a.fork ? g.fw || (g.fw = g.fk.map((v, i) => v || (g.walk[i] ? 40 : 0))) : g.walk; const av = typeof Walk !== "undefined" && Walk.avoid; if (av) { W_ = Float32Array.from(W_); for (const i of av) if (W_[i]) W_[i] += 30; } const f = Layout.field(g, W_, [e]); a.path = []; if (f.d[s] > 1e8) { a.x = x; a.y = y; return; } let c = s, k = 0; while (c !== e && k++ < 300) { const p = cxy(c); a.path.push([p[0] + a.jx, p[1] + a.jy]); c = f.from[c]; if (c < 0) break; } const p = cxy(e); a.path.push([p[0] + a.jx, p[1] + a.jy]); if (exact) a.path.push([x, y]); if (a.path.length > 1) a.path.shift();
     if (a.fresh && exact) { a.fresh = 0; const n = 4 + Math.floor(Math.random() * 7); if (a.path.length > n + 6) { const q = a.path[a.path.length - n]; a.path = a.path.slice(-n); a.x = q[0]; a.y = q[1]; } } /* 大廠房走路太久，新上班的人從附近走過來 */
   }
   function sync() {
@@ -122,9 +124,9 @@ const View = (() => {
       } else if (p.role === 'tech') { const o = G.objs.find(o => !o.f && o.down > 0 && o.why !== '搬遷安裝'); if (o) { const k = 'fix' + o.id; if (a.goal !== k) { a.goal = k; a.obj = o; const q = Layout.local(o, [EQ[o.t].ops[0][0], EQ[o.t].ops[0][1] - .8]); go(a, q[0], q[1], 1); } } else if (a.goal.startsWith('fix') || !a.goal) { a.goal = 'roam'; a.obj = null; } }
     }
     for (const k of agents.keys()) if (!live.has(k)) agents.delete(k);
-    for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
+    for (const o of G.objs) if (EQ[o.t].st !== undefined) o._run = G.open && !o._nl && !(o.down > 0) && o._u !== 0 && ((o.ops || []).length > 0 || !EQ[o.t].ops.length) && !G.flags.storm && (EQ[o.t].st ? G.wip[EQ[o.t].st - 1] > 0 || G.today.act[EQ[o.t].st] > 0 : G.raw > 0);
   }
-  function roam(a) { const g = Sim.A.g; for (let k = 0; k < 20; k++) { const i = Math.floor(Math.random() * g.walk.length); if (g.walk[i] === 1 || g.walk[i] === Math.fround(.72)) { const p = cxy(i); go(a, p[0] + a.jx, p[1] + a.jy); return; } } }
+  function roam(a) { const g = Sim.A.g; if (a.p.role === 'clean') { const l = Sim.G.cl.sp; if (a.sp && l.some(s => s.id === a.sp)) Ops.sweep(a.sp); a.sp = 0; const q = l.filter(s => ![...agents.values()].some(b => b !== a && b.sp === s.id)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (q) { a.sp = q.id; go(a, q.x, q.y, 1); a.wait = 9; if (a.path.length) { const p = a.path[a.path.length - 1], b = a.path.length > 1 ? a.path[a.path.length - 2] : [a.x, a.y], d = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1; p[0] -= (p[0] - b[0]) / d * Math.min(d, 1.3); p[1] -= (p[1] - b[1]) / d * Math.min(d, 1.3); } return; } } for (let k = 0; k < 20; k++) { const i = Math.floor(Math.random() * g.walk.length); if (g.walk[i] === 1 || g.walk[i] === Math.fround(.72)) { const p = cxy(i); go(a, p[0] + a.jx, p[1] + a.jy); return; } } }
   /* 搬運：每一趟都有起點和終點。原料倉庫→料架→第一站，包裝→成品區→成品倉庫；卸完貨先接附近的下一趟，沒有才空車回去 */
   let drops = [], cnt = {}; const VX = [[-1, 0], [1, 0], [0, -1], [0, 1]], inHall = a => { const D = SITES[Sim.G.site]; return a.x > .2 && a.y > .2 && a.x < D.w * 2 - .2 && a.y < D.h * 2 - .2; };
   const legKind = (i, n) => i < 2 ? 'raw' : i >= n - 2 ? 'fg' : 'wip';
@@ -143,7 +145,7 @@ const View = (() => {
     else { a.lz = .12 * (1 - Math.min(1, u / .6)); if (u < .7) return; if (inHall(a) && a.fork) { drops.push({ k: j.k, x: a.x + 1.05 * Math.cos(f), y: a.y + 1.05 * Math.sin(f), a: f, t: 16 }); if (drops.length > 8) drops.shift(); } a.load = 0; a.jt = 0; a.job = null; a.wait = .3; if (a.fork) a.rev = inHall(a) ? 1.1 : 0; }
   }
   /* 沒有固定機台的人，站在最近的設備旁邊記錄 */
-  function face(a) { let b = null, bd = 6; for (const o of Sim.G.objs) if (!o.f && EQ[o.t].st !== undefined) { const c = Layout.center(o), d = Math.hypot(c[0] - a.x, c[1] - a.y); if (d < bd) { bd = d; b = c; } } if (b) { a.dir = ((Math.round(Math.atan2(b[1] - a.y, b[0] - a.x) / (Math.PI / 4)) % 8) + 8) % 8; a.act = a.p.role === 'tech' || a.p.role === 'mgr' || a.p.role === 'qa' ? 'tablet' : 'idle'; } else a.act = 'idle'; if (a.p.slack) a.act = 'phone'; }
+  function face(a) { if (a.p.role === 'clean') { a.act = 'sweep'; const q = a.sp && Sim.G.cl.sp.find(s => s.id === a.sp); if (q) { a.an = Math.atan2(q.y - a.y, q.x - a.x); a.dir = ((Math.round(a.an / (Math.PI / 4)) % 8) + 8) % 8; } return; } let b = null, bd = 6; for (const o of Sim.G.objs) if (!o.f && EQ[o.t].st !== undefined) { const c = Layout.center(o), d = Math.hypot(c[0] - a.x, c[1] - a.y); if (d < bd) { bd = d; b = c; } } if (b) { a.dir = ((Math.round(Math.atan2(b[1] - a.y, b[0] - a.x) / (Math.PI / 4)) % 8) + 8) % 8; a.act = a.p.role === 'tech' || a.p.role === 'mgr' || a.p.role === 'qa' ? 'tablet' : 'idle'; } else a.act = 'idle'; if (a.p.slack) a.act = 'phone'; }
   /* 操作員偶爾沿著機台走幾步去看一眼，再走回來 */
   function stroll(a, o) { const q = Layout.local(o, EQ[o.t].ops[Math.max(0, (o.ops || []).indexOf(a.p.id))] || [0, 0]), r = wrect(o), s = (Math.random() < .5 ? -1 : 1) * (.9 + Math.random() * 1.3), v = o.r % 2 ? [s, 0] : [0, s], x = a.x + v[0], y = a.y + v[1], g = Sim.A.g; if (!inHall({ x, y }) || !g.walk[cell(x, y)] || o.r % 2 && (x < r[0] || x > r[2]) || !(o.r % 2) && (y < r[1] || y > r[3])) return; for (const p of order) if (p.o !== o && x > p.r[0] - .25 && x < p.r[2] + .25 && y > p.r[1] - .25 && y < p.r[3] + .25) return; a.home = [a.x, a.y]; a.path = [[x, y]]; a.away = 5 + Math.random() * 5; }
   function step(dt, sp) {
@@ -171,20 +173,34 @@ const View = (() => {
   /* ---------- 繪製 ---------- */
   function quad(x0, y0, x1, y1, fill, line) { const p = [S(x0, y0), S(x1, y0), S(x1, y1), S(x0, y1)]; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (line) { cx.strokeStyle = line; cx.stroke(); } }
   function glow(x, y, h, c, r) { const p = S(x, y, h), R = r * z, g = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); g.addColorStop(0, c); g.addColorStop(.25, c.replace(/[\d.]+\)$/, '.35)')); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); cx.fillStyle = g; cx.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); }
+  const orbit = (a, e) => { if (orb) { const v = orb.lf || 0; orb.x += v * (Math.cos(orb.a) - Math.cos(orb.a + a)); orb.y += v * (Math.sin(orb.a) - Math.sin(orb.a + a)); orb.a += a; orb.e = Sim.clamp(orb.e + (e || 0), .32, 1.45); } };
+  /* 立體畫面裡要畫在地上的色塊：[範圍, 顏色, 透明度, 高度] */
+  const RG = {}, rgba = s => RG[s] || (RG[s] = (m => m ? { c: [m[1] / 255, m[2] / 255, m[3] / 255].map(v => v ** 1.6), a: +(m[4] ?? 1) } : null)(s.match(/([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/)) || { c: [1, 1, 1], a: .1 });
+  function marks3() {
+    const l = [], G = Sim.G, q = (x, y, w, h) => [x * 2 + .05, y * 2 + .05, (x + w) * 2 - .05, (y + h) * 2 - .05]; if (!edit) return l; for (const m of edit.mk || []) if (m.c) l.push({ q: q(m.x, m.y, m.w || 1, m.h || 1), ...rgba(m.c) }); if (edit.t) { const [w, h] = Layout.size(edit); l.push({ q: q(edit.x, edit.y, w, h), ...rgba(edit.bad ? 'rgba(240,90,50,.6)' : 'rgba(40,205,165,.55)') }); }
+    const A = edit.A || Sim.A; if (!edit.fx && !edit.ut) for (const o of G.objs) if (!o.f && o.id !== edit.id && (A.nl.has(o.id) || A.badBelt.has(o.id))) { const [w, h] = Layout.size(o); l.push({ q: q(o.x, o.y, w, h), ...rgba('rgba(240,50,26,.5)'), h: hgt(o.t) || 1 }); } return l;
+  }
+  const ghosts = () => edit ? edit.t ? [edit] : edit.gh || [] : [];
+  function draw3() {
+    const G = Sim.G, D = SITES[G.site]; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); z = Walk.oZ(); cx.lineWidth = 1;
+    if (edit) { cx.strokeStyle = 'rgba(190,225,225,.16)'; cx.beginPath(); for (let x = 0; x <= D.w; x++) { cx.moveTo(...S(x * 2, 0)); cx.lineTo(...S(x * 2, D.h * 2)); } for (let y = 0; y <= D.h; y++) { cx.moveTo(...S(0, y * 2)); cx.lineTo(...S(D.w * 2, y * 2)); } cx.stroke(); }
+    if (flow || edit && edit.flow) drawFlow(); if (!edit) badges(); if (edit && edit.ut) utils(edit.ut); else { if (flow || edit && edit.flow) marks(); if (edit && !edit.mk) stations(); if (edit) warns(); if (edit || z > 13) opening(D, 1); }
+  }
   function draw() {
-    const G = Sim.G; if (!G) return; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#0c1012'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
+    const G = Sim.G; if (!G) return; if (orb) return draw3(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#0c1012'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
     const D = dim(G.site); if (floor) deck(D); else if (Slice.im.plate_0) { Slice.blit(cx, Slice.plate(D.w, D.h, []), S(0, 0), z); sign(); opening(D, 0); }
-    cx.lineWidth = 1; if (!floor) for (const o of G.objs) if (o.t === 'aisle') { quad(o.x * 2, o.y * 2, o.x * 2 + 2, o.y * 2 + 2, 'rgba(120,150,140,.20)'); const n = (dx, dy) => G.objs.some(q => q.t === 'aisle' && q.x === o.x + dx && q.y === o.y + dy); cx.strokeStyle = 'rgba(214,158,40,.85)'; cx.lineWidth = Math.max(1.2, z * .09); const e = (a, b, c, d) => { cx.beginPath(); cx.moveTo(...S(a, b)); cx.lineTo(...S(c, d)); cx.stroke(); }, x = o.x * 2, y = o.y * 2; if (!n(-1, 0)) e(x + .06, y, x + .06, y + 2); if (!n(1, 0)) e(x + 1.94, y, x + 1.94, y + 2); if (!n(0, -1)) e(x, y + .06, x + 2, y + .06); if (!n(0, 1)) e(x, y + 1.94, x + 2, y + 1.94); }
+    cx.lineWidth = 1; if (!floor) floorPaint(G);
     if (edit) { cx.strokeStyle = 'rgba(190,225,225,.28)'; cx.lineWidth = 1; cx.beginPath(); for (let x = 0; x <= D.w; x++) { cx.moveTo(...S(x * 2, 0)); cx.lineTo(...S(x * 2, D.h * 2)); } for (let y = 0; y <= D.h; y++) { cx.moveTo(...S(0, y * 2)); cx.lineTo(...S(D.w * 2, y * 2)); } cx.stroke(); }
     const hid = edit && edit.id; for (const { o } of order) { if (o.id === hid) continue; const c = Layout.center(o), n = name(o); if (ATLAS[n + '_s']) spr(n + '_s', c[0], c[1], 0, .62); }
     if (!floor) for (const k of trucks) spr('truck_s', k.x, k.y, -.65, .6);
     if (flow || edit && edit.flow) drawFlow();
     if (edit && edit.t) { const [w, h] = Layout.size(edit); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) quad((edit.x + i) * 2 + .06, (edit.y + j) * 2 + .06, (edit.x + i) * 2 + 1.94, (edit.y + j) * 2 + 1.94, edit.bad ? 'rgba(240,90,50,.5)' : 'rgba(40,205,165,.42)'); if (edit.from) { const f = edit.from, [a, b] = Layout.size(f); cx.setLineDash([6, 5]); cx.lineWidth = 2; quad(f.x * 2 + .1, f.y * 2 + .1, (f.x + a) * 2 - .1, (f.y + b) * 2 - .1, null, '#FF8A66'); cx.setLineDash([]); } }
+    if (edit) for (const m of edit.mk || []) { cx.lineWidth = 2; quad(m.x * 2 + .06, m.y * 2 + .06, (m.x + (m.w || 1)) * 2 - .06, (m.y + (m.h || 1)) * 2 - .06, m.c, m.l); }
     /* 人和車插入固定物件之間 */
     const mv = []; if (!floor) for (const a of agents.values()) if (inHall(a)) mv.push({ a, r: [a.x - .28, a.y - .28, a.x + .28, a.y + .28], d: depth(a.x, a.y) }); if (!floor) for (const f of fk) if (!f.used) { const c = Layout.center(f.o); mv.push({ f, c, r: [c[0] - .8, c[1] - 1.4, c[0] + .8, c[1] + 1.2], d: depth(c[0], c[1]) }); }
-    if (edit && edit.t && body(edit.t)) { const r = wrect(edit); mv.push({ g: 1, r, d: depth((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }); }
+    for (const q of edit ? edit.t ? [edit] : edit.gh || [] : []) if (body(q.t)) { const r = wrect(q); mv.push({ g: q, r, d: depth((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }); }
     const slots = order.map(() => []), end = []; for (const m of mv) { let i = 0; for (; i < order.length; i++) { const q = order[i]; if (q.o.id === hid) continue; if (ROOM.includes(q.o.t) && !m.g) { if (after(m.r, q.r) < 0 && !(m.r[0] > q.r[0] && m.r[2] < q.r[2] && m.r[1] > q.r[1] && m.r[3] < q.r[3])) break; continue; } if (after(m.r, q.r) < 0) break; } (i < order.length ? slots[i] : end).push(m); }
-    const mo = l => { l.sort((a, b) => a.d - b.d); for (const m of l) m.g ? (() => { const c = Layout.center(edit); spr(name(edit), c[0], c[1], .12, .9); })() : m.f ? spr('fk0' + (m.f.o.r * 2 + 6) % 8, m.c[0], m.c[1] - .1) : man(m.a); };
+    const mo = l => { l.sort((a, b) => a.d - b.d); for (const m of l) m.g ? (() => { const c = Layout.center(m.g); spr(name(m.g), c[0], c[1], .12, .85); })() : m.f ? spr('fk0' + (m.f.o.r * 2 + 6) % 8, m.c[0], m.c[1] - .1) : man(m.a); };
     for (let i = 0; i < order.length; i++) { if (slots[i].length) mo(slots[i]); const o = order[i].o; if (o.id === hid) continue; const c = Layout.center(o); spr(name(o), c[0], c[1]); if (isW(o)) spr('wr' + (o._run ? Math.floor(t * 5 + o.id * 3) % 8 : 0) + '_' + o.r, c[0], c[1]); if (o.t === 'conv') belt(o, c); } mo(end);
     if (!floor) for (const k of trucks) { spr('truck', k.x, k.y, -.65); decal(k); }
     /* 燈號與火花 */
@@ -192,7 +208,18 @@ const View = (() => {
     if (!edit && !floor) badges(); if (!grade) { grade = cx.createRadialGradient(W / 2, H * .42, Math.min(W, H) * .25, W / 2, H * .45, Math.max(W, H) * .75); grade.addColorStop(0, 'rgba(255,236,205,1)'); grade.addColorStop(1, 'rgba(118,122,140,1)'); }
     cx.globalCompositeOperation = 'multiply'; cx.fillStyle = grade; cx.fillRect(0, 0, W, H); if (G.hour >= 9 && G.open) { cx.fillStyle = 'rgba(176,182,215,1)'; cx.fillRect(0, 0, W, H); } cx.globalCompositeOperation = 'source-over';
     if (G.flags.storm) { cx.strokeStyle = 'rgba(190,210,230,.35)'; cx.lineWidth = 1; cx.beginPath(); for (let i = 0; i < 90; i++) { const x = (i * 97 + t * 400) % (W + 80) - 40, y = (i * 211 + t * 900) % H; cx.moveTo(x, y); cx.lineTo(x - 6, y + 22); } cx.stroke(); }
-    if (edit && edit.ut) utils(edit.ut); else { if (flow || edit && edit.flow) marks(); if (edit && !floor) stations(); if (!floor && (edit || z > 13)) opening(D, 1); }
+    if (edit && edit.ut) utils(edit.ut); else { if (flow || edit && edit.flow) marks(); if (edit && !floor && !edit.mk) stations(); if (edit && !floor) warns(); if (!floor && (edit || z > 13)) opening(D, 1); }
+  }
+  /* 地上的線：藍色是人走的走道，黃色是堆高機路線，交會的地方畫斑馬線 */
+  function floorPaint(G) {
+    const D = SITES[G.site], cr = (edit && edit.A || Sim.A).g.cx; for (const T of ['aisle', 'lane']) {
+      const l = G.objs.filter(o => o.t === T), has = new Set(l.map(o => o.y * D.w + o.x)), am = T === 'lane', ln = am ? 'rgba(236,170,40,.9)' : 'rgba(225,232,232,.82)', e = (a, b, c, d) => { cx.moveTo(...S(a, b)); cx.lineTo(...S(c, d)); };
+      for (const o of l) {
+        const x = o.x * 2, y = o.y * 2, i = o.y * D.w + o.x, p = S(x + 1, y + 1); if (p[0] < -z * 3 || p[0] > W + z * 3 || p[1] < -z * 3 || p[1] > H + z * 3) continue; quad(x, y, x + 2, y + 2, am ? 'rgba(228,162,36,.30)' : 'rgba(52,120,190,.36)');
+        const n = { l: has.has(i - 1) && o.x, r: has.has(i + 1) && o.x < D.w - 1, d: has.has(i - D.w), u: has.has(i + D.w) }; cx.strokeStyle = ln; cx.lineWidth = Math.max(1.2, z * .09); cx.beginPath(); if (!n.l) e(x + .06, y, x + .06, y + 2); if (!n.r) e(x + 1.94, y, x + 1.94, y + 2); if (!n.d) e(x, y + .06, x + 2, y + .06); if (!n.u) e(x, y + 1.94, x + 2, y + 1.94); cx.stroke();
+        if (am && cr.has(i)) for (let k = 0; k < 3; k++) { const a = .2 + k * .65; n.d || n.u ? quad(x + a, y + .15, x + a + .36, y + 1.85, 'rgba(236,240,238,.88)') : quad(x + .15, y + a, x + 1.85, y + a + .36, 'rgba(236,240,238,.88)'); }
+      }
+    }
   }
   /* 二樓的樓板與欄杆 */
   function deck(D) {
@@ -203,7 +230,7 @@ const View = (() => {
   }
   /* 水電氣線路與照度 */
   function utils(k) {
-    const G = Sim.G, U = Util.U, D = SITES[G.site], cc = i => [(i % D.w) * 2 + 1, Math.floor(i / D.w) * 2 + 1]; cx.fillStyle = 'rgba(9,14,17,.5)'; cx.fillRect(0, 0, W, H);
+    const G = Sim.G, U = Util.U, D = SITES[G.site], cc = i => [(i % D.w) * 2 + 1, Math.floor(i / D.w) * 2 + 1]; cx.fillStyle = orb ? 'rgba(9,14,17,.3)' : 'rgba(9,14,17,.5)'; cx.fillRect(0, 0, W, H);
     if (k === 'l') {
       for (let y = 0; y < D.h; y++) for (let x = 0; x < D.w; x++) { const v = Math.min(1, U.lux[y * D.w + x] / 500); quad(x * 2, y * 2, x * 2 + 2, y * 2 + 2, `rgba(255,214,120,${(.05 + v * .5).toFixed(3)})`); }
       cx.globalCompositeOperation = 'lighter'; for (const i of G.u.l) { const c = cc(i); glow(c[0], c[1], 0, 'rgba(255,230,170,.9)', .9); } cx.globalCompositeOperation = 'source-over'; for (const i of G.u.l) { const p = S(...cc(i)); cx.fillStyle = '#FFF3CF'; cx.beginPath(); cx.arc(p[0], p[1], Math.max(3, z * .22), 0, 7); cx.fill(); }
@@ -221,14 +248,19 @@ const View = (() => {
     const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe, H = hats[CO.helmOf(p)] || sheets;
     spr(n, a.x, a.y); if (B.vest && v < 3) spr(n + '_v', a.x, a.y, 0, 1, H); if (P.gog && v < 3) spr(n + '_g', a.x, a.y, 0, 1, H); if (P.helm) spr(n + '_h', a.x, a.y, 0, 1, H);
   }
-  function belt(o, c) { if (!Sim.G.open || o._ax === 'x') { if (o._ax === 'x' && Sim.G.today.made > 0) spr('part', c[0], c[1], .82); return; } const f = (t * .35 + o.id * .37) % 1; if (Sim.G.wip[0] + Sim.G.wip[1] < 1) return; for (const k of [0, .5]) { const q = ((f + k) % 1) * 2 - 1; spr('part', c[0] + (o._ax === 'h' ? q : 0), c[1] + (o._ax === 'h' ? 0 : -q), .86); } }
+  function belt(o, c) { if (Sim.A.badBelt.has(o.id)) return; if (!Sim.G.open || o._ax === 'x') { if (o._ax === 'x' && Sim.G.today.made > 0) spr('part', c[0], c[1], .82); return; } const f = (t * .35 + o.id * .37) % 1; if (Sim.G.wip[0] + Sim.G.wip[1] < 1) return; for (const k of [0, .5]) { const q = ((f + k) % 1) * 2 - 1; spr('part', c[0] + (o._ax === 'h' ? q : 0), c[1] + (o._ax === 'h' ? 0 : -q), .86); } }
   function badges() {
-    const G = Sim.G; if (!G.open) return; for (const { o } of order) { if (EQ[o.t].st === undefined) continue; let s = '', c = '#FF8A66'; if (o.down > 0) s = o.why || '停機'; else if (EQ[o.t].ops.length && !(o.ops || []).length && !G.flags.storm) { s = '缺人'; c = '#F4A622'; } if (!s && o._um && o._um.length) s = '沒' + o._um.map(t => ({ e: '電', a: '氣', w: '水' }[t])).join(''); if (!s) continue; const m = Layout.center(o), p = S(m[0], m[1], hgt(o.t) + .9); if (z < 13) { cx.fillStyle = c; cx.strokeStyle = 'rgba(14,18,20,.95)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 7); cx.fill(); cx.stroke(); continue; } cx.font = '600 13px "Noto Sans TC",sans-serif'; const w = cx.measureText(s).width + 16; cx.fillStyle = 'rgba(14,18,20,.92)'; cx.strokeStyle = c; cx.lineWidth = 1.2; cx.beginPath(); cx.roundRect ? cx.roundRect(p[0] - w / 2, p[1] - 12, w, 24, 7) : cx.rect(p[0] - w / 2, p[1] - 12, w, 24); cx.fill(); cx.stroke(); cx.fillStyle = c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, p[0], p[1] + .5); }
+    const G = Sim.G; if (!G.open) return; for (const { o } of order) { if (EQ[o.t].st === undefined) continue; let s = '', c = '#FF8A66'; if (o._nl) s = '走道沒接到'; else if (o.down > 0) s = o.why || '停機'; else if (EQ[o.t].ops.length && !(o.ops || []).length && !G.flags.storm) { s = '缺人'; c = '#F4A622'; } if (!s && o._um && o._um.length) s = '沒' + o._um.map(t => ({ e: '電', a: '氣', w: '水' }[t])).join(''); if (!s) continue; const m = Layout.center(o), p = S(m[0], m[1], hgt(o.t) + .9); if (z < 13) { cx.fillStyle = c; cx.strokeStyle = 'rgba(14,18,20,.95)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 7); cx.fill(); cx.stroke(); continue; } cx.font = '600 13px "Noto Sans TC",sans-serif'; const w = cx.measureText(s).width + 16; cx.fillStyle = 'rgba(14,18,20,.92)'; cx.strokeStyle = c; cx.lineWidth = 1.2; cx.beginPath(); cx.roundRect ? cx.roundRect(p[0] - w / 2, p[1] - 12, w, 24, 7) : cx.rect(p[0] - w / 2, p[1] - 12, w, 24); cx.fill(); cx.stroke(); cx.fillStyle = c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, p[0], p[1] + .5); }
   }
   const LEGC = ['#8FB6C4', '#8FB6C4', '#F4A622', '#F4A622', '#F4A622', '#F4A622', '#62CFB6', '#62CFB6'];
   function drawFlow() { const A = edit && edit.A || Sim.A; cx.lineCap = 'round'; cx.lineJoin = 'round'; A.legs.forEach((l, i) => { const p = l.paths.reduce((a, b) => a.length <= b.length ? a : b), seen = new Set(); for (const q of l.paths.slice(0, 14)) { const k = q.join(); if (seen.has(k)) continue; seen.add(k); cx.beginPath(); q.forEach((c, j) => { const [x, y] = cxy(c), s = S(x + (i % 3 - 1) * .22, y + (i % 3 - 1) * .22); j ? cx.lineTo(...s) : cx.moveTo(...s); }); cx.strokeStyle = LEGC[i]; cx.globalAlpha = q === p ? .95 : .3; cx.lineWidth = q === p ? Math.max(2.5, z * .16) : 1.5; if (q === p) { cx.setLineDash([z * .7, z * .35]); cx.lineDashOffset = -performance.now() / 1000 * z * 1.4; } cx.stroke(); cx.setLineDash([]); } }); cx.globalAlpha = 1; }
   function marks() { const A = edit && edit.A || Sim.A, seen = []; for (const [x, y, v] of A.jams) { const p = S(x * 2 + 1, y * 2 + 1), r = z * (1.1 + Math.min(1.2, v * .4)); cx.fillStyle = 'rgba(255,70,40,.28)'; cx.strokeStyle = 'rgba(255,110,70,.95)'; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(p[0], p[1], r, r * .66, 0, 0, 7); cx.fill(); cx.stroke(); if (seen.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 46)) continue; seen.push(p); cx.font = '700 12px "Noto Sans TC",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(14,18,20,.9)'; cx.strokeText('塞車點', p[0], p[1]); cx.fillStyle = '#FFD9CC'; cx.fillText('塞車點', p[0], p[1]); } }
   function hitJam(sx, sy) { const A = edit && edit.A || Sim.A; if (floor || !A || !(edit ? edit.flow && !edit.ut : flow)) return null; for (const j of A.jams) { const p = S(j[0] * 2 + 1, j[1] * 2 + 1), r = Math.max(22, z * (1.1 + Math.min(1.2, j[2] * .4))); if (Math.hypot(p[0] - sx, (p[1] - sy) / .66) < r) return j; } return null; }
+  /* 佈局時的提醒：走道接不到的設備、兩頭沒接好的輸送帶，還有工具的文字 */
+  function warns() {
+    const A = edit.A || Sim.A, G = Sim.G; let n = 0, k = 0; if (!edit.fx) for (const o of G.objs) { if (o.f || o.id === edit.id) continue; if (A.nl.has(o.id)) { box(o, '#FF5A3C', 'rgba(240,60,36,.30)'); if (!n++) tag(o, A.nl.size > 1 ? A.nl.size + ' 台走道沒接到' : '走道沒接到', '#FF8A66'); } else if (A.badBelt.has(o.id)) { box(o, '#FF5A3C', 'rgba(240,60,36,.34)'); if (!k++) tag(o, '這條還沒接上', '#FF8A66'); } }
+    for (const l of edit.lb || []) { const p = S(l.x, l.y, l.h || 0); cx.font = '700 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = cx.measureText(l.s).width + 18, X = Sim.clamp(p[0], w / 2 + 6, W - w / 2 - 6), Y = Math.max(150, p[1]); cx.beginPath(); cx.roundRect ? cx.roundRect(X - w / 2, Y - 14, w, 28, 8) : cx.rect(X - w / 2, Y - 14, w, 28); cx.fillStyle = 'rgba(14,18,20,.94)'; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = l.c; cx.stroke(); cx.fillStyle = l.c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(l.s, X, Y + .5); }
+  }
   /* 佈局模式的站別標籤：平常顯示順序，拿起設備時標出上一站和下一站 */
   function tag(o, s, c, solid) { const m = Layout.center(o), p = S(m[0], m[1], (hgt(o.t) || .5) + .5); cx.font = '700 13px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const w = Math.max(22, cx.measureText(s).width + 12); cx.beginPath(); cx.roundRect ? cx.roundRect(p[0] - w / 2, p[1] - 11, w, 22, 7) : cx.rect(p[0] - w / 2, p[1] - 11, w, 22); cx.fillStyle = solid ? c : 'rgba(14,18,20,.92)'; cx.fill(); cx.lineWidth = 1.3; cx.strokeStyle = c; cx.stroke(); cx.fillStyle = solid ? '#17120A' : c; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, p[0], p[1] + .5); }
   function stations() {
@@ -242,5 +274,5 @@ const View = (() => {
   function hit(sx, sy) { for (let i = order.length - 1; i >= 0; i--) { const { o, r } = order[i]; for (let h = 0; h <= hgt(o.t); h += .35) { const p = inv(sx, sy, h); if (p[0] > r[0] - .1 && p[0] < r[2] + .1 && p[1] > r[1] - .1 && p[1] < r[3] + .1) return o; } } const p = inv(sx, sy), x = Math.floor(p[0] / 2), y = Math.floor(p[1] / 2); return Sim.G.objs.find(o => { if ((o.f || 0) !== floor) return 0; const r = Layout.rect(o); return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1; }); }
   function hitMan(sx, sy) { let b = null, bd = 20; for (const a of agents.values()) { const p = S(a.x, a.y, .9), d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; b = a.p; } } return b; }
   const people = () => [...agents.values()], forks = () => fk.filter(f => !f.used).map(f => { const c = Layout.center(f.o); return [c[0], c[1] - .1, (f.o.r * 2 + 6) * Math.PI / 4]; });
-  return { drops: () => drops, gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, hitJam, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
+  return { marks3, ghosts, orbit, get orb() { return orb; }, set orb(v) { orb = v; if (v) floor = 0; }, drops: () => drops, gates, need, spriteTo, people, forks, trucks: () => trucks, name, rect: wrect, solid: o => !!body(o.t), high: o => hgt(o.t) || 1.2, wear, dress, thumb, init, load, home, look, pan, zoom, S, inv, draw, step, sync, sort, reset, rebuild, depart, hit, hitMan, hitJam, get W() { return W; }, get H() { return H; }, get z() { return z; }, set flow(v) { flow = v; }, get flow() { return flow; }, get floor() { return floor; }, set floor(v) { floor = v; if (Sim.G) sort(); }, get edit() { return edit; }, set edit(v) { edit = v; }, size };
 })();

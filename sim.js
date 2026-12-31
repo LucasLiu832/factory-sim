@@ -22,20 +22,22 @@ const Sim = (() => {
       trust: CLIENTS.map(() => 55), dem: CLIENTS.map(() => 1), alu: 1, fuel: 1, comp: 0, fx: 1, mw: 30900,
       set: { ot: 0, rop: Math.round(q$(3000)), lot: Math.round(q$(5000)), auto: true, pm: 1, tool: 70, full: true, slow: false, shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0 }, brand: { ...CO.brand(), ...o.brand }, ppe: CO.ppe(), sup: CO.sup(W.k), inj: [0, 0, 0, 0], scr: 0, claims: [], fixq: {}, poN: 0, dept: HR.depts(), dt: '', ev: [], log: [], news: [], dec: [],
       flags: {}, m: blankMonth(), hist: [], today: { made: 0, act: [0, 0, 0, 0, 0], cap: [0, 0, 0, 0, 0] }, dayHist: [], cashHist: [],
-      learn: { done: {}, quiz: {}, cur: 'bottle', seen: {} }, red: 0, over: '', best: 0, streak: 0, equipV: 0 };
-    if (o.yard) G.yard = JSON.parse(JSON.stringify(o.yard)); Yard.init(G); { const c = Yard.cost(G); G.cash -= c; G.equipV += c; } Wel.init(G); Adm.start(G); Util.init(G); relayout(); genCands(); return G;
+      learn: { done: {}, quiz: {}, cur: 'bottle', seen: {} }, aw: 1, red: 0, over: '', best: 0, streak: 0, equipV: 0 };
+    if (o.yard) G.yard = JSON.parse(JSON.stringify(o.yard)); Yard.init(G); { const c = Yard.cost(G); G.cash -= c; G.equipV += c; } Wel.init(G); Ops.init(G); Adm.start(G); Util.init(G); relayout(); genCands(); return G;
   }
-  const load = g => { G = g; if (!DIFFS[G.diff]) G.diff = 'real'; G.ind = IND[G.ind] ? G.ind : 'metal'; setInd(G.ind); Yard.init(G); Wel.init(G); G.inj = G.inj || [0, 0, 0, 0]; G.set = { shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0, ...G.set }; G.brand = { ...CO.brand(), ...G.brand }; G.ppe = { ...CO.ppe(), ...G.ppe }; G.sup = G.sup || CO.sup(G.ind); G.claims = G.claims || []; G.fixq = G.fixq || {}; G.poN = G.poN || 0; if (G.rawM === undefined) G.rawM = .01 + G.rawQ * .06; for (const o of G.objs) o.lv = o.lv || 1; { const d = (G.dept || []).find(d => d.id === 'qa'); if (d && d.n === '品管部' && d.s.length === 1 && d.s[0] === '品檢課') { d.n = '品質部'; d.s = HR.DEPT.find(x => x[0] === 'qa')[3].slice(); } } G.dept = G.dept || HR.depts(); G.dt = G.dt || ''; G.m = { ...blankMonth(), ...G.m }; G.county = G.county || '台中市'; Util.init(G); relayout(); if (G.scr === undefined) { silo0(); relayout(); } Adm.init(G); if (!(G.scr >= 0)) G.scr = 0; return G; };
-  const relayout = () => { Yard.G_ = G; if (G.yard) Yard.calc(G); A = Layout.analyze(G.site, G.objs); if (G.u) Util.calc(G); return A; };
+  const load = g => { G = g; if (!DIFFS[G.diff]) G.diff = 'real'; G.ind = IND[G.ind] ? G.ind : 'metal'; setInd(G.ind); Yard.init(G); Wel.init(G); Ops.init(G); G.inj = G.inj || [0, 0, 0, 0]; G.set = { shift: 1, rot: true, b1: 15, b2: 15, meal: 30, sat: false, hol: false, law: true, sup: 0, sup2: -1, iqc: 1, mix: 1, cure: 2, det: 0, vent: 0, ...G.set }; G.brand = { ...CO.brand(), ...G.brand }; G.ppe = { ...CO.ppe(), ...G.ppe }; G.sup = G.sup || CO.sup(G.ind); G.claims = G.claims || []; G.fixq = G.fixq || {}; G.poN = G.poN || 0; if (G.rawM === undefined) G.rawM = .01 + G.rawQ * .06; for (const o of G.objs) o.lv = o.lv || 1; { const d = (G.dept || []).find(d => d.id === 'qa'); if (d && d.n === '品管部' && d.s.length === 1 && d.s[0] === '品檢課') { d.n = '品質部'; d.s = HR.DEPT.find(x => x[0] === 'qa')[3].slice(); } } G.dept = G.dept || HR.depts(); G.dt = G.dt || ''; G.m = { ...blankMonth(), ...G.m }; G.county = G.county || '台中市'; if (G.aw === undefined && !G.objs.some(o => o.t === 'aisle')) G.aw = 1; Util.init(G); relayout(); if (G.scr === undefined) { silo0(); relayout(); } Adm.init(G); if (!(G.scr >= 0)) G.scr = 0; return G; };
+  let hold = 0; const wipe = o => { if (o.f) return; const a = Layout.rect(o); if (G.objs.some(q => q !== o && !q.f && FLR(q.t) && q.x >= a.x0 && q.x < a.x1 && q.y >= a.y0 && q.y < a.y1)) G.objs = G.objs.filter(q => q === o || q.f || !FLR(q.t) || !(q.x >= a.x0 && q.x < a.x1 && q.y >= a.y0 && q.y < a.y1)); };
+  const bulk = f => { hold++; try { f(); } finally { hold--; } return relayout(); };
+  const relayout = () => { if (hold) return A; Yard.G_ = G; if (G.yard) Yard.calc(G); A = Layout.analyze(G.site, G.objs); for (const o of G.objs) o._nl = A.nl.has(o.id) ? 1 : 0; if (G.u) Util.calc(G); return A; };
 
   /* ---------- 設備 ---------- */
   function buy(t, x, y, r, f) {
     const e = EQ[t]; const o = { id: G.nid++, t, x, y, r, cond: 100, tool: 0, down: 0, why: '', pd: 0, pv: 0, lv: 1 }; if (f) o.f = 1; if (t === 'imm') o.pr = G.objs.filter(q => q.t === 'imm').length % 4;
-    G.objs.push(o); G.cash -= e.price; G.equipV += e.price; relayout(); return o;
+    G.objs.push(o); wipe(o); G.cash -= e.price; G.equipV += e.price; relayout(); return o;
   }
   function sell(id) { const o = G.objs.find(o => o.id === id), e = EQ[o.t]; const v = Math.round(e.price * (G.open ? .45 * o.cond / 100 + .1 : 1)); G.cash += v; G.equipV -= e.price; if (G.open) G.m.evt += 0; G.objs = G.objs.filter(q => q !== o); relayout(); return v; }
   function move(id, x, y, r) {
-    const o = G.objs.find(o => o.id === id); if (o.x === x && o.y === y && o.r === r) return 0; o.x = x; o.y = y; o.r = r; let c = 0;
+    const o = G.objs.find(o => o.id === id); if (o.x === x && o.y === y && o.r === r) return 0; o.x = x; o.y = y; o.r = r; wipe(o); let c = 0;
     if (G.open) { c = EQ[o.t].mv; G.cash -= c; G.m.evt += c; if (EQ[o.t].st !== undefined) { o.down = Math.max(o.down, 8); o.why = '搬遷安裝'; } }
     relayout(); return c;
   }
@@ -90,27 +92,27 @@ const Sim = (() => {
     const l = add.find(p => p.role === 'op'); if (l) { l.rk = 1; l.w = HR.pay(l); } G.staff.push(...add); const c = add.length * m$(12000); G.cash -= c; G.m.hire += c; return add.length;
   }
   function promote(p) { if ((p.rk || 0) >= HR.top(p.role)) return 0; const w0 = p.w; p.rk = (p.rk || 0) + 1; p.w = Math.max(p.w, HR.pay(p)); p.mo = clamp(p.mo + 14, 0, 100); p.ask = 0; for (const q of G.staff) if (q !== p && q.role === p.role) q.mo += q.sk > p.sk + .06 ? -5 : 1; return p.w - w0; }
-  function eff(p) { return p.sk * (.72 + .36 * p.mo / 100) * (1 - p.fa * .0032) * (p.slack ? .3 : 1) * (p.nw && p.days < 10 ? DIFFS[G.diff].nw : 1) * HR.EFF[Math.min(p.sh || 0, G.set.shift - 1)]; }
+  function eff(p) { return p.sk * (.72 + .36 * p.mo / 100) * (1 - p.fa * .0032) * (p.slack ? .3 : 1) * Ops.effK() * (p.nw && p.days < 10 ? DIFFS[G.diff].nw : 1) * HR.EFF[Math.min(p.sh || 0, G.set.shift - 1)]; }
   /* 指派：先讓每站至少一台能動，再補產能最低的站；品管優先檢驗 */
   function assign() {
     for (const o of G.objs) o.ops = []; for (const p of G.staff) p.at = 0;
     const free = G.staff.filter(p => on(p) && (p.role === 'op' || p.role === 'qa') && (p.rk || 0) < 2);
-    const slot = st => G.objs.find(o => EQ[o.t].st === st && EQ[o.t].ops.length && o.down <= 0 && o.ops.length < EQ[o.t].ops.length && (o.ops.length || !G.objs.some(q => q !== o && EQ[q.t].st === st && q.down <= 0 && q.ops.length && q.ops.length < EQ[q.t].ops.length)));
+    const slot = st => G.objs.find(o => EQ[o.t].st === st && EQ[o.t].ops.length && o.down <= 0 && !o._nl && o.ops.length < EQ[o.t].ops.length && (o.ops.length || !G.objs.some(q => q !== o && EQ[q.t].st === st && q.down <= 0 && !q._nl && q.ops.length && q.ops.length < EQ[q.t].ops.length)));
     const put = (p, o) => { o.ops.push(p.id); p.at = o.id; free.splice(free.indexOf(p), 1); };
     for (const p of free.slice()) if (p.fix !== '') { const o = slot(+p.fix); if (o) put(p, o); }
     for (const p of free.slice()) if (p.role === 'qa') { const o = slot(EQ.qc.st); if (o) put(p, o); }
     const cap = st => G.objs.reduce((s, o) => s + (EQ[o.t].st !== st ? 0 : !EQ[o.t].ops.length ? capOf(o) : o.ops.length ? EQ[o.t].cap * o.ops.length / EQ[o.t].ops.length : 0), 0);
     free.sort((a, b) => b.sk - a.sk);
     while (free.length) { const l = [0, 1, 2, 3, 4].filter(slot).sort((a, b) => cap(a) - cap(b)); if (!l.length) break; put(free[0], slot(l[0])); }
-    for (const t of ['pell', 'crush']) for (const o of G.objs) if (o.t === t && !(o.down > 0) && free.length) put(free[0], o); G.objs.filter(o => o.t === 'imm').forEach((o, i) => { if (i % 3 === 0 && free.length) put(free[0], o); });
+    for (const t of ['pell', 'crush']) for (const o of G.objs) if (o.t === t && !(o.down > 0) && !o._nl && free.length) put(free[0], o); G.objs.filter(o => o.t === 'imm').forEach((o, i) => { if (i % 3 === 0 && free.length) put(free[0], o); });
   }
   const byId = id => G.staff.find(p => p.id === id);
   function machCap(o) {
-    const e = EQ[o.t]; if (o.down > 0) return 0; if (o.t === 'saw' && EQ.gas && !has('gas')) return 0; const u_ = o._u === undefined ? 1 : o._u; if (e.ops && !e.ops.length) return capOf(o) * u_; let s = 0; for (const id of o.ops || []) { const p = byId(id); if (p) s += eff(p); }
+    const e = EQ[o.t]; if (o.down > 0 || o._nl) return 0; if (o.t === 'saw' && EQ.gas && !has('gas')) return 0; const u_ = o._u === undefined ? 1 : o._u; if (e.ops && !e.ops.length) return capOf(o) * u_; let s = 0; for (const id of o.ops || []) { const p = byId(id); if (p) s += eff(p); }
     return capOf(o) * u_ * s / e.ops.length * (o.cond < 40 ? .85 : 1) * (G.flags.power ? .6 : 1) * brkF();
   }
   /* 注塑機自動生產，每 3 台配 1 個裝箱的人 */
-  const injOn = o => { const l = G.objs.filter(q => q.t === 'imm'), k = l[Math.floor(l.indexOf(o) / 3) * 3]; return !(o.down > 0) && k && (k.ops || []).length > 0; };
+  const injOn = o => { const l = G.objs.filter(q => q.t === 'imm'), k = l[Math.floor(l.indexOf(o) / 3) * 3]; return !(o.down > 0) && !o._nl && k && (k.ops || []).length > 0; };
   const injDem = p => INJ[p].dem * { s: 1, m: 1.6, l: 3.2 }[G.site] * SEASON[G.mo] ** .5;
   /* 各站目前每日產能；ideal 是全部機台、全員正常時 */
   function caps(ideal) { const c = [0, 0, 0, 0, 0]; for (const o of G.objs) { const s = EQ[o.t].st; if (s !== undefined) c[s] += ideal ? capOf(o) : machCap(o); } return c; }
@@ -120,7 +122,7 @@ const Sim = (() => {
     const L = G.staff.filter(p => p.role === 'logi' && on(p)), fk = G.objs.filter(o => o.t === 'fork').length; let cap = L.length ? 0 : q$(130);
     L.sort((a, b) => eff(b) - eff(a)).forEach((p, i) => cap += q$(400) * eff(p) * (i < fk ? 2.2 : 1));
     const per = A.legs.length ? A.legs.reduce((s, l) => s + 1.6 + l.e / 12, Yard.F.m / 40) / 40 * (1 + Math.min(.6, A.jam * .055)) : 1;   // 每件分鐘
-    cap *= 1 + G.imp.tr; return { cap, per, max: cap / per };
+    cap *= (1 + G.imp.tr) * (A.strict && A.blocked.length ? .35 : 1); return { cap, per, max: cap / per };
   }
   const rawCap = () => G.objs.filter(o => o.t === 'rack').length * EQ.rack.store + Yard.F.raw;
   const fgCap = () => q$(300) + G.objs.filter(o => o.t === 'store').length * EQ.store.fg + Yard.F.fg;
@@ -216,8 +218,8 @@ const Sim = (() => {
     if (G.over) return; if (G.hour === 0) dayStart(); if (G.over) return;
     const H = dayH(), storm = G.flags.storm, cv = cover();
     if (!storm) {
-      for (const p of G.staff) if (!on(p)) p.slack = false; else { const mg = G.staff.some(q => q.role === 'mgr' && here(q)); const lz = (p.tr === 'lazy' ? .16 : .035) * (1.5 - p.mo / 100) * (mg ? .6 : 1.25) * (1.3 - .6 * cv) * DIFFS[G.diff].p; p.slack = p.role !== 'mgr' && rnd() < lz + (p.slack ? .25 : 0); }
-      assign(); const c = caps(), id = caps(1), T = trans(), tmax = T.max / 8; const before = G.wip.slice(), act = [0, 0, 0, 0, 0], ks = EQ[W.key].st;
+      for (const p of G.staff) if (!on(p)) p.slack = false; else { const mg = G.staff.some(q => q.role === 'mgr' && here(q)); const lz = (p.tr === 'lazy' ? .16 : .035) * (1.5 - p.mo / 100) * (mg ? .6 : 1.25) * (1.3 - .6 * cv) * DIFFS[G.diff].p * Ops.slackK(); p.slack = p.role !== 'mgr' && rnd() < lz + (p.slack ? .25 : 0); }
+      Ops.hour(); assign(); const c = caps(), id = caps(1), T = trans(), tmax = T.max / 8; const before = G.wip.slice(), act = [0, 0, 0, 0, 0], ks = EQ[W.key].st;
       let mix = mixOf(); const limit = [1, 1, 1, 1, 1].map(() => q$(1600)); const dr = defect(), cr = catchRate(), RW = 22 * W.ms / W.qs, qi = EQ.qc.st;
       /* 由後往前算，避免同一小時一路流到底 */
       const fgRoom = Math.max(0, fgCap() - G.fg);
@@ -240,8 +242,8 @@ const Sim = (() => {
       let k = 0; for (let i = 1; i < 5; i++) if (id[i] < id[k]) k = i; const ideal = id[k] / 8, got = act[k]; let gap = ideal - got;
       if (gap > q$(.5) && G.open) {
         const take = (n, v) => { v = Math.min(gap, Math.max(0, v)); if (v > q$(.01)) { lose(n, v); gap -= v; } };
-        let dn = 0, ab = 0; for (const o of G.objs) if (EQ[o.t].st === k) { const e = EQ[o.t]; if (o.down > 0) dn += capOf(o) / 8; else if ((o.ops || []).length < e.ops.length) ab += capOf(o) / 8 * (1 - (o.ops || []).length / e.ops.length); }
-        if (G.flags.power) take('限電', ideal * .4); take('停機', dn); take('缺人', ab);
+        let dn = 0, ab = 0, nl = 0; for (const o of G.objs) if (EQ[o.t].st === k) { const e = EQ[o.t]; if (o._nl) nl += capOf(o) / 8; else if (o.down > 0) dn += capOf(o) / 8; else if ((o.ops || []).length < e.ops.length) ab += capOf(o) / 8 * (1 - (o.ops || []).length / e.ops.length); }
+        if (G.flags.power) take('限電', ideal * .4); take('走道沒接到', nl); take('停機', dn); take('缺人', ab);
         const src = k ? before[k - 1] : 0; if (k === 0 ? G.raw < 1 : src < c[k] / 8 && G.raw < 1) take('缺料', gap);
         if (fgRoom < c[4] / 8) take(backlog() > G.fg ? '等出貨' : '沒有訂單', gap); if (mv < 1) take('搬運來不及', gap);
         let sl = 0, lo = 0; for (const o of G.objs) if (EQ[o.t].st === k && !(o.down > 0)) for (const i of o.ops || []) { const p = byId(i); if (!p) continue; const u = capOf(o) / 8 / EQ[o.t].ops.length; if (p.slack) sl += u * .65; else lo += u * Math.max(0, 1 - eff(p)); }
@@ -251,7 +253,7 @@ const Sim = (() => {
       const cn = G.objs.filter(o => o.t === W.key); if (cn.length) { G.m.oee[0] += cn.filter(o => !(o.down > 0) && (o.ops || []).length).length / cn.length; G.m.oee[1] += Math.min(1.1, act[ks] / Math.max(1, cn.filter(o => !(o.down > 0) && (o.ops || []).length).reduce((s, o) => s + capOf(o), 0) / 8)); G.m.oee[2] += 1 - dr; G.m.oee[3]++; }
       let kw = 6; for (const o of G.objs) if (EQ[o.t].kw && !(o.down > 0)) kw += EQ[o.t].kw; kw += G.u.l.length * .15; const cost = kw * m$(KWH) * 1.15 * (1 - Math.min(.3, G.imp.e)) * Yard.F.kwf * (DIFFS[G.diff].heat && G.mo > 4 && G.mo < 9 ? 1.18 : 1); G.m.elec += cost; const over = kw - SITES[G.site].kw * Yard.F.cap; if (over > 0) G.m.elec += over * m$(12);
       for (const o of G.objs) {
-        if (o.down > 0) { const t = G.staff.filter(p => p.role === 'tech' && on(p)); const sp = o.why === '故障' ? (o.vend ? 2.2 : t.length ? (Util.has('shop') ? 1.4 : 1) * Math.min(1.6, t.reduce((s, p) => s + eff(p), 0) / Math.max(1, G.objs.filter(q => q.down > 0 && q.why === '故障' && !q.vend).length)) : .25) : 1; o.down -= sp; if (o.down <= 0) { o.down = 0; if (o.why === '故障') { o.cond = Math.max(o.cond, 82); say('good', EQ[o.t].n + '修好了，恢復生產'); } o.why = ''; o.vend = 0; } }
+        if (o.down > 0) { const t = G.staff.filter(p => p.role === 'tech' && on(p)); const sp = o.why === '故障' ? (o.vend ? 2.2 : t.length ? (Util.has('shop') ? 1.4 : 1) * Ops.repK() * (o.pri ? 1.5 : 1) * Math.min(1.6, t.reduce((s, p) => s + eff(p), 0) / Math.max(1, G.objs.filter(q => q.down > 0 && q.why === '故障' && !q.vend).length)) : .25) : 1; o.down -= sp; if (o.down <= 0) { o.down = 0; if (o.why === '故障') { o.cond = Math.max(o.cond, 82); say('good', EQ[o.t].n + '修好了，恢復生產'); } o.why = ''; o.vend = 0; } }
         else if (isM(o)) { o.cond = Math.max(5, o.cond - .055 * (isOT() ? 1.4 : 1)); if (o.t === W.key && act[ks]) { o.tool += .85; if (o.tool >= G.set.tool) { o.tool = 0; G.cash -= m$(2600); G.m.maint += m$(2600); } } }
       }
       if (G.hour === 3 || G.hour === 7 || G.hour === 11) shipping(); arrive();
@@ -274,7 +276,7 @@ const Sim = (() => {
       { const q = p.days < 126 ? 0 : p.days < 252 ? 3 : p.days < 504 ? 7 : p.days < 756 ? 10 : 14; if (q > (p.al || 0) - (p.alb || 0) && rnd() < .035) { p.st = 'al'; p.left = 1; p.al = (p.al || 0) + 1; continue; } if (p.days % 252 === 0) p.alb = p.al || 0; }
       const pa = (.008 + p.fa * .00035 + Math.max(0, 60 - p.mo) * .0006) * (p.tr === 'frail' ? 2.4 : 1) * (G.ppe.mask ? .85 : 1) * [1, .95, .85][Wel.med()];
       if (P(pa * Yard.F.abs)) { p.st = 'sick'; p.left = 1 + Math.floor(rnd() * 3); G.m.sick++; if (p.role === 'op' || p.role === 'qa') fire_('sick', { id: p.id, d: p.left }, 1); else say('warn', p.n + '（' + ROLES[p.role].n + '）請假 ' + p.left + ' 天'); }
-      else if (p.at && P(.00035 * (1 + p.fa / 30) * (G.objs.some(o => o.t === 'aisle') ? .6 : 1) * (1 + A.jam * .08) * (F.safe ? .3 : 1) * (1 + Util.U.dk) * Yard.F.inj * CO.risk(G))) { p.st = 'hurt'; p.left = Math.max(2, Math.round((6 + rnd() * 10) * Wel.hurtK())); fire_('injury', { id: p.id, d: p.left }, 2); }
+      else if (p.at && P(.00035 * (1 + p.fa / 30) * A.inj * (1 + A.jam * .08) * (F.safe ? .3 : 1) * (1 + Util.U.dk) * Yard.F.inj * CO.risk(G) * Ops.injK())) { p.st = 'hurt'; p.left = Math.max(2, Math.round((6 + rnd() * 10) * Wel.hurtK())); fire_('injury', { id: p.id, d: p.left }, 2); }
       p.sk = Math.min(1.25, p.sk + (p.tr === 'quick' ? .0022 : .0009));
     }
     for (const p of G.staff.slice()) if (p.quit && G.day >= p.quit) { G.staff = G.staff.filter(q => q !== p); G.m.quit++; say('bad', p.n + '（' + ROLES[p.role].n + '）離職了，記得補人'); for (const q of G.staff) q.mo -= 1; }
@@ -336,7 +338,7 @@ const Sim = (() => {
     const w = L.filter(p => p.ot > 46).length; if (w && P(.05)) fire_('inspect', { n: w }, 2); if (CO.risk(G) > 1.3 && P(.012)) fire_('unsafe', {}, 2);
   }
   function dayEnd() {
-    closeDay(); Wel.day();
+    closeDay(); Wel.day(); Ops.day();
     if (EQ.imm) INJ.forEach((x, p) => { const q = Math.min(G.inj[p], injDem(p) * rr(.75, 1.2)); if (q < 1) return; const v = q * x.price * (1 - G.comp); G.inj[p] -= q; G.cash += v * (1 + vt()) - q * 6; G.vat += v * vt(); G.m.rev += v; G.m.injR += v; G.m.ship += q * 6; });
     if (EQ.gas && P(gasRisk())) fire_('gasleak', { det: G.set.det, nt: !G.set.det && G.sec && !G.sec[1] ? 1 : 0 }, 1); if (G.sec && P(G.sec[1] ? .0006 : .008)) fire_('theft', { v: Math.round(rr(3, 9)) * 1e4 }, 2); if (EQ.gas && (!G.set.det || !G.set.vent || A.gasD < 10) && P(.012)) fire_('firechk', {}, 2);
     const cK = Adm.cantK(), rest = A.rest, ml = Wel.meal(), cant = !!ml, own = ml === 'own', hp = (Wel.happy() - 55) * .2, hot = Wel.hot() * 1.6, mc = m$(own ? 42 : HR.MEAL), cvs = [0, 1, 2].map(k => cover(k)); for (const p of G.staff) {
@@ -366,6 +368,6 @@ const Sim = (() => {
     const pre = (m.rev - m.mat - m.elec - m.ship - m.ot - m.maint - m.night - m.food) / fr - m.pen - m.ret - m.evt - m.hire - f.wage - f.rent - f.dep - f.int; return pre > 0 ? pre * .8 : pre;
   }
   /* 帳面在途：已做好但還沒開票的，不算進營收 */
-  return { scrCap, scrLv, reCand, isM, has, runs, mixOf, gasRisk, injOn, injDem, upCost, upgrade, capOf, sups, supPrice, causes, topCause, claim, probe, on, cur, isOT, dayH, brkF, canteen, cover, lack, crewShift, promote, off, date, firstOffers, get G() { return G; }, get A() { return A; }, fresh, load, relayout, buy, sell, move, hire, fire, autoStaff, genCands, needOps, staffCap, assign, eff, here, byId, caps, neck, trans, rawCap, fgCap, backlog, defect, catchRate, unitVar, price0, avgPrice, bep, fixedMonth, rentOf, km: i => TW.km(G.county, CLIENTS[i].at), qst, rate, atp, workdays, decide, accept, reject, haggle, order, offer, hour, forecast, say, rnd, rr, round, clamp, pick, now, ymd, DAY, machCap, fireEv: fire_, loan(v) { G.loan += v; G.loan0 += v; G.cash += v; } };
+  return { bulk, scrCap, scrLv, reCand, isM, has, runs, mixOf, gasRisk, injOn, injDem, upCost, upgrade, capOf, sups, supPrice, causes, topCause, claim, probe, on, cur, isOT, dayH, brkF, canteen, cover, lack, crewShift, promote, off, date, firstOffers, get G() { return G; }, get A() { return A; }, fresh, load, relayout, buy, sell, move, hire, fire, autoStaff, genCands, needOps, staffCap, assign, eff, here, byId, caps, neck, trans, rawCap, fgCap, backlog, defect, catchRate, unitVar, price0, avgPrice, bep, fixedMonth, rentOf, km: i => TW.km(G.county, CLIENTS[i].at), qst, rate, atp, workdays, decide, accept, reject, haggle, order, offer, hour, forecast, say, rnd, rr, round, clamp, pick, now, ymd, DAY, machCap, fireEv: fire_, loan(v) { G.loan += v; G.loan0 += v; G.cash += v; } };
 })();
 if (typeof module !== 'undefined') globalThis.Sim = Sim;

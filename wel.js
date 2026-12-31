@@ -74,7 +74,7 @@ const Wel = {
     const G = this.G, l = [], n = Math.max(1, G.staff.length); const add = (k, v) => Math.abs(v) >= .5 && l.push([k, v]); let d = 0, f = 0;
     f += Yard.F.mood; for (const t in MOOD) { const c = this.cnt(t), v = c ? MOOD[t] * (1 + (c > 1 ? .5 : 0) + Math.min(3, Math.max(0, c - 2)) * .2) : 0; DECO.includes(t) ? d += v : f += v; }
     add('員工設施', f); add('裝飾', d); if (this.meal() === 'own') add('自己煮的員工餐', 5); add('最近的活動', G.fun);
-    const ot = G.staff.reduce((s, p) => s + p.ot, 0) / n; add('加班太多', -Math.max(0, ot - 12) * .5); add('意見沒人理', -G.sour); if (this.hot() > .3) add('廠房悶熱', -this.hot() * 7); const r = CO.risk(G); add('防護具不足', -Math.min(12, (r - 1) * 6)); return l;
+    const ot = G.staff.reduce((s, p) => s + p.ot, 0) / n; add('加班太多', -Math.max(0, ot - 12) * .5); add('意見沒人理', -G.sour); if (this.hot() > .3) add('廠房悶熱', -this.hot() * 7); const r = CO.risk(G); add('地面乾淨', Ops.mood()); add('防護具不足', -Math.min(12, (r - 1) * 6)); return l;
   },
   happy() { return Sim.clamp(42 + this.parts().reduce((s, x) => s + x[1], 0), 0, 100); },
   /* ---------- 人力需求 ---------- */
@@ -89,7 +89,7 @@ const Wel = {
     L.push({ r: 'qa', need: qs * S, have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
     L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.max(1, ln) * S, have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
     L.push({ r: 'sales', need: Math.max({ s: 1, m: 2, l: 3 }[G.site], S), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
-    if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
+    L.push({ r: 'clean', need: Ops.need(), have: have('clean'), why: `地面現在 ${Math.round(G.cl ? G.cl.v : 80)} 分。人不夠會慢慢變髒，比較容易滑倒` }); if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
   },
   /* ---------- 面試 ---------- */
   cand(p) { p.exp = Sim.clamp(Math.round((p.sk - .78) * 24 + Sim.rr(-2, 3)), 0, 18); p.nf = Sim.rnd() < .3 ? 1 : 0; p.min = Math.max(this.G.mw, Sim.round(p.w * Sim.rr(.9, 1), 500)); p.q = {}; return p; },

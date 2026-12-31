@@ -39,6 +39,6 @@ const HR = {
   hol: d => (HOL[d.getFullYear()] || {})[(d.getMonth() + 1) + '/' + d.getDate()] || '',
   /* 這天是什麼日子：'' 平日、'hol' 國定假日、'sat' 休息日、'sun' 例假 */
   kind: d => d.getDay() === 0 ? 'sun' : HR.hol(d) ? 'hol' : d.getDay() === 6 ? 'sat' : '',
-  clock(h, s) { const i = Math.min(s.shift - 1, Math.floor(h / 8)), k = h - i * 8; const m = (8 + h) * 60 + (i + (k >= 4 ? 1 : 0)) * s.meal; return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  clock(h, s, mn) { const i = Math.min(s.shift - 1, Math.floor(h / 8)), k = h - i * 8; const m = (8 + h) * 60 + (i + (k >= 4 ? 1 : 0)) * s.meal + (mn || 0); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 };
 if (typeof module !== 'undefined') Object.assign(globalThis, { HOL, HR });

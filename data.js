@@ -19,8 +19,11 @@ const EQ = {
   brk:  { n: '休息室', w: 3, h: 3, price: 35e4, mv: 40000, d: '離產線近，員工恢復比較快' },
   cant: { n: '食堂', w: 4, h: 3, price: 95e4, mv: 60000, d: '員工在廠內吃飯，下午比較有精神' },
   fork: { n: '堆高機', w: 1, h: 2, price: 65e4, mv: 0, d: '1 名倉管可以搬 2.2 倍的貨' },
-  aisle:{ n: '走道', w: 1, h: 1, price: 0, mv: 0, d: '畫線淨空，走得快又比較安全' }
+  aisle:{ n: '走道', w: 1, h: 1, price: 0, mv: 0, d: '人和手推車走的路，走得快又比較安全' },
+  lane: { n: '堆高機路線', w: 1, h: 1, price: 0, mv: 0, d: '只給堆高機走。人要過去，只能走斑馬線' }
 };
+/* 畫在地上的東西，不占空間 */
+const FLR = t => t === 'aisle' || t === 'lane';
 const STAGES = [
   { n: '下料', eq: 'saw' }, { n: 'CNC 加工', eq: 'cnc' }, { n: '機器人焊接', eq: 'weld' }, { n: '品質檢驗', eq: 'qc' }, { n: '包裝', eq: 'pack' }
 ];
@@ -54,4 +57,4 @@ const DIFFS = {
   real: { n: '普通', p: 1, cash: 1, iv: 3, nw: .85, heat: 1, vat: 0, th: [.05, .07, .09, .1], d: '接近一般工廠的情況', r: ['意外照現實的頻率發生', '新人前兩週比較慢，要有人帶', '夏天悶熱會累，6 到 9 月電費較高', '面試只能問 3 題'] },
   hard: { n: '困難', p: 1.35, cash: .92, iv: 2, nw: .7, heat: 1, vat: 1, th: [.06, .09, .11, .13], d: '最接近真實經營', r: ['包含普通的全部規則', '每兩個月要繳營業稅，錢沒收到也要先繳', '客戶會來廠稽核，沒過會少訂單', '零用金要自己撥款', '面試只能問 2 題，新人更慢上手'] }
 };
-if (typeof module !== 'undefined') Object.assign(globalThis, { CELL, SITES, EQ, STAGES, ROLES, MIN_WAGE, CLIENTS, BASE_PRICE, MAT, PACKC, KWH, TRUCK, SEASON, SUR, GIV, TRAITS, DIFFS });
+if (typeof module !== 'undefined') Object.assign(globalThis, { FLR, CELL, SITES, EQ, STAGES, ROLES, MIN_WAGE, CLIENTS, BASE_PRICE, MAT, PACKC, KWH, TRUCK, SEASON, SUR, GIV, TRAITS, DIFFS });
