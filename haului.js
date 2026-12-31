@@ -92,7 +92,7 @@ const HaulUI = U => {
     ['工時和疲勞', '法規是底線，不是目標', '一天開車 10 小時、連續 4 小時要休息 30 分、兩天之間休 10 小時。排班要把等裝卸的時間也算進去。人累了，出事和離職的成本，比少跑一趟大很多。', () => S().dr.map(d => d.n + '疲勞 ' + Math.round(d.fa)).join('，') || '還沒有司機。'],
     ['預防保養', '小錢先花，大錢就不用花', '胎紋、煞車、燈號出車前花 10 分鐘看完，修一項幾百到幾千元。爆胎在路上，加上拖吊和誤點，常常要好幾倍。', () => `這個月修理花了 ${N(S().m.rep)} 元，罰單 ${N(S().m.fine)} 元。`]
   ];
-  function learn() { return `${H1('學習', '用你自己的數字學運輸管理', 'ht:home')}<div class="st"><div class="pn li"><h3>目標</h3>${goals().map(g => `<div class="row"><span><strong>${g[0]}</strong><br><small>${g[2]}</small></span><b class="${g[1] ? 'ga' : 'mu'}" style="flex:none">${g[1] ? '完成' : '還沒'}</b></div>`).join('')}</div>${LES.map((l, i) => `<button class="op" data-a="hles:${i}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}</div>`; }
+  function learn() { return `${H1('學習', '用你自己的數字學運輸管理', 'ht:home')}<div class="st"><div class="pn row"><span><strong>運輸教學</strong><br><small>6 關，帶你跑完一趟</small></span><button class="b2 sm" data-a="tut:h">打開</button></div><div class="pn li"><h3>目標</h3>${goals().map(g => `<div class="row"><span><strong>${g[0]}</strong><br><small>${g[2]}</small></span><b class="${g[1] ? 'ga' : 'mu'}" style="flex:none">${g[1] ? '完成' : '還沒'}</b></div>`).join('')}</div>${LES.map((l, i) => `<button class="op" data-a="hles:${i}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}</div>`; }
   const les = i => { const l = LES[+i]; show(`${head(l[0], 'book')}<div class="st" style="margin-top:4px"><p>${l[2]}</p><div class="calc"><small>你的公司</small>${l[3]()}</div><button class="btn" data-a="close">知道了</button></div>`); };
   /* ---------- 收工 ---------- */
   function end() {
