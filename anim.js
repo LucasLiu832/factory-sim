@@ -54,7 +54,7 @@ const Anim = (() => {
       const m = mv(R, h), tt = [hp[0] - m[0], hp[1] - m[1], hp[2] - m[2]]; T[i] = { R, t: tt, h: hp }; const o = i * 12; out[o] = R[0]; out[o + 1] = R[1]; out[o + 2] = R[2]; out[o + 3] = tt[0]; out[o + 4] = R[3]; out[o + 5] = R[4]; out[o + 6] = R[5]; out[o + 7] = tt[1]; out[o + 8] = R[6]; out[o + 9] = R[7]; out[o + 10] = R[8]; out[o + 11] = tt[2];
     }
     const W = k => { const f = T[ix[k]], h = f.h, d = mv(f.R, sub([B[ix[k]][5], B[ix[k]][6], B[ix[k]][7]], [B[ix[k]][2], B[ix[k]][3], B[ix[k]][4]])), l = nz(d); return [h[2] + l[2] * .7, h[0] + l[0] * .7, h[1] + l[1] * .7 - g].map(x => x * s); };
-    out.g = g; out.rh = W('wrist.R'); out.lh = W('wrist.L'); return out;
+    out.g = g; out.rh = W('wrist.R'); out.lh = W('wrist.L'); out.rf = W('foot.R'); out.lf = W('foot.L'); return out;
   }
   function rig(j) { j.ix = {}; j.b.forEach((b, i) => j.ix[b[0]] = i); const lg = b => /^(root|pelvis|upperleg|lowerleg|foot)/.test(b[0]), I = j.b.map((b, i) => i); j.od = [...I.filter(i => lg(j.b[i])), ...I.filter(i => !lg(j.b[i]))]; return j; }
   return { pose, solve, rig, N, A };
