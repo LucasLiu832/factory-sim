@@ -43,11 +43,12 @@ const Org = {
   ppl(c, G = this.G) { return G.staff.filter(p => p.u === c.id); }, count(d, G = this.G) { const s = new Set(d.c.map(c => c.id)); return G.staff.filter(p => s.has(p.u)).length; },
   chief(d, G = this.G) { const s = new Set(d.c.map(c => c.id)); return G.staff.find(p => s.has(p.u) && HR.lv(p) === 4) || null; }, head(c, G = this.G) { if (Crew.on(G) && Crew.R4.includes(WK[c.w].r[0])) return Crew.head(c, G); return G.staff.filter(p => p.u === c.id && HR.lv(p) === 3).sort((a, b) => b.sk - a.sk)[0] || null; },
   /* 職稱加上單位：一課長、維修課長、製造部長 */
-  title(p) { const v = HR.lv(p), u = this.of(p); if (u && v < 4 && Crew.on(this.G)) { const t = Crew.title(p, u, v); if (t) return t; } if (!u) return HR.title(p); return v === 4 ? u.d.n + '長' : v === 3 ? (/課$/.test(u.c.n) ? u.c.n + '長' : u.c.n + '課長') : HR.title(p); },
+  title(p) { const v = HR.lv(p), u = this.of(p), tn = u && u.c.g && v && v < 3 && Team.name(u.c, p); if (tn) return tn; if (u && v < 4 && Crew.on(this.G)) { const t = Crew.title(p, u, v); if (t) return t; } if (!u) return HR.title(p); return v === 4 ? u.d.n + '長' : v === 3 ? (/課$/.test(u.c.n) ? u.c.n + '長' : u.c.n + '課長') : HR.title(p); },
   where(p) { const u = this.of(p); return u ? u.d.n + (HR.lv(p) === 4 ? '' : u.c.n) : '廠長室'; },
   /* 一課裡面：課長 → 組長 → 班長 → 組員。班長帶不完的人直接跟組長 */
   tree(c) {
     if (Crew.on(this.G) && Crew.R4.includes(WK[c.w].r[0])) return Crew.tree(c, this.G);
+    if (c.g) return Team.tree(c, this.G);
     const P = this.ppl(c), h = this.head(c), g = P.filter(p => HR.lv(p) === 2), s = P.filter(p => HR.lv(p) === 1), m = P.filter(p => !HR.lv(p)), ns = Math.max(s.length, Math.ceil(m.length / 14), 0), sq = Array.from({ length: ns }, (_, i) => ({ p: s[i] || null, m: [] })); m.forEach((p, i) => ns && sq[i % ns].m.push(p));
     const ng = Math.max(g.length, ns > 4 ? Math.ceil(ns / 4) : 0), gr = Array.from({ length: ng }, (_, i) => ({ p: g[i] || null, s: [] })); if (ng) sq.forEach((q, i) => gr[i % ng].s.push(q)); return { h, x: P.filter(p => HR.lv(p) === 3 && p !== h), g: gr, s: ng ? [] : sq, n: P.length };
   },
@@ -64,6 +65,41 @@ const Org = {
     if (G.staff.length > 90) for (const d of G.dept) { const s = new Set(d.c.map(c => c.id)), p = best(G.staff.filter(p => s.has(p.u) && (HR.LAD[p.role] || []).some(x => x[2] === 4))); if (p) up(p, 4); }
   }
 };
+/* 玩家自己排的組和班。c.g = [{ id, n, k 班別, sc 機台, x 直屬課長, s: [{ id, n }] }]；c.gk 是已經自己排過的班別。人用 p.gb 記自己在哪一組或哪一班 */
+const Team = {
+  lv: (c, v) => WK[c.w].r.some(r => (HR.LAD[r] || []).some(x => x[2] === v)),
+  L: n => n + '長', num: '一二三四五六七八九十',
+  seat(c, p) { for (const q of c.g || []) { if (q.id === p.gb) return { q }; const s = q.s.find(s => s.id === p.gb); if (s) return { q, s }; } return null; },
+  name(c, p) { const x = this.seat(c, p), v = HR.lv(p); return x && (v === 2 && !x.s ? this.L(x.q.n) : v === 1 && x.s ? this.L(x.s.n) : ''); },
+  /* 第一次改的時候，把現在的樣子記下來 */
+  own(c, G = Sim.G, t = null) {
+    if (c.g) return c.g; t = t || Org.tree(c); const cr = Crew.on(G) && Crew.R4.includes(WK[c.w].r[0]), nid = () => G.onid++, used = {}, nm = (n, tot) => { used[n] = (used[n] || 0) + 1; return tot[n] > 1 ? n.replace(/班$/, '') + (this.num[used[n] - 1] || used[n]) + '班' : n; }, out = [];
+    if (!cr) { const sq = (s, i) => { const x = { id: nid(), n: `第${this.num[i] || i + 1}班` }; s.id = x.id; if (s.p) s.p.gb = x.id; return x; }; let i = 0; for (const [j, q] of t.g.entries()) { const x = { id: nid(), n: `第${this.num[j] || j + 1}組`, s: [] }; q.id = x.id; if (q.p) q.p.gb = x.id; x.s = q.s.map(s => sq(s, i++)); out.push(x); } if (t.s.length) out.push({ id: nid(), n: '', x: 1, s: t.s.filter(s => s.p || s.m.length > 7).map(s => sq(s, i++)) }); }
+    else if (!(c.w === 'in' && Org.all(G).some(o => o.w === 'out'))) for (const q of t.g) { const L = q.s.filter(s => s.v), tot = {}; if (!q.v && !L.length) continue; for (const s of L) { const n = s.n.replace(/長$/, ''); tot[n] = (tot[n] || 0) + 1; } const x = { id: nid(), n: q.v ? q.n.replace(/長$/, '') : '', k: q.k, sc: q.sc || (q.v ? '' : (L[0] || {}).sc || ''), ...(q.v ? {} : { x: 1 }), s: [] }; q.id = x.id; if (q.p) q.p.gb = x.id; x.s = L.map(s => { const y = { id: nid(), n: nm(s.n.replace(/長$/, ''), tot) }; s.id = y.id; if (s.p) s.p.gb = y.id; return y; }); out.push(x); }
+    c.g = out; c.gk = [0, 1, 2, 3]; if (cr) c.gk = Array.from({ length: Crew.S(G) }, (_, k) => k); return c.g;
+  },
+  /* 把幹部和組員放進組和班 */
+  fillin(Q, ld, m, sc, loose) {
+    const A = Q.map(q => ({ p: null, n: q.x ? '' : this.L(q.n), nm: q.n, id: q.id, k: q.k, sc: q.sc, v: q.x ? 0 : 1, s: q.s.map(s => ({ p: null, n: this.L(s.n), nm: s.n, id: s.id, k: q.k, sc: q.sc, m: [], v: loose ? 1 : 2 })) })), S = A.flatMap(q => q.s), F = new Set(ld), sit = (L, v) => { for (const x of L) for (const p of F) if (HR.lv(p) === v && p.gb === x.id) { x.p = p; F.delete(p); break; } for (const t of [(p, x) => (p.sc || '') === (x.sc || ''), () => true]) for (const x of L) if (!x.p) for (const p of F) if (HR.lv(p) === v && t(p, x)) { x.p = p; p.gb = x.id; F.delete(p); break; } };
+    sit(A.filter(q => q.v), 2); sit(S, 1); for (const s of S) if (s.v === 2) s.v = s.p ? 1 : 0;
+    const R = [...F]; if ((m.length || R.length) && !S.length) { const b = { p: null, n: '組員', m: [], v: 0 }; if (!A.length) A.push({ p: null, n: '直屬課長', nm: '', s: [], v: 0 }); A[0].s.push(b); S.push(b); } const at = new Map(S.map(s => [s.id, s])), L = m.slice(), rest = []; for (const p of L) { const s = p.gb && at.get(p.gb); s ? s.m.push(p) : rest.push(p); } for (const p of R) S[0].m.push(p);
+    for (const p of rest) { const t = sc(p), Z0 = S.filter(s => !s.sc || s.sc === t), Z = Z0.length ? Z0 : S; Z.reduce((a, b) => b.m.length < a.m.length ? b : a).m.push(p); } return A.filter(q => q.v || q.s.length);
+  },
+  shift(c, k, ld, m, G, t) { const at = new Map(G.objs.map(o => [o.id, o.t])), Q = c.g.filter(q => q.k === k); if (!Q.length && !m.length && !ld.length) return []; const A = this.fillin(Q, ld, m, p => at.get(p.at), 1); for (const q of A) if (!q.v && !q.nm) q.n = t || '日班'; return A; },
+  tree(c, G) {
+    const P = Org.ppl(c, G), h = Org.head(c, G), A = this.fillin(c.g, P.filter(p => HR.lv(p) === 1 || HR.lv(p) === 2), P.filter(p => !HR.lv(p)), () => '', this.lv(c, 1)), one = A.every(q => !q.v); for (const q of A) if (!q.n) q.n = '直屬課長';
+    return { h, x: P.filter(p => HR.lv(p) === 3 && p !== h), g: one ? [] : A, s: one ? A.flatMap(q => q.s) : [], n: P.length };
+  },
+  sync(G = Sim.G) { for (const c of Org.all(G)) if (c.g) Org.tree(c); },
+  addG(c, n, k, sc) { const G = Sim.G; this.own(c); const q = { id: G.onid++, n, k, sc, s: [] }; c.g.push(q); if (c.gk && !c.gk.includes(k)) c.gk.push(k); return q; },
+  addS(c, gid, n) { this.own(c); const q = c.g.find(q => q.id === gid), s = { id: Sim.G.onid++, n }; q.s.push(s); return s; },
+  down(p) { p.rk = 0; p.gb = 0; p.sc = ''; },
+  delS(c, sid) { const q = c.g.find(q => q.s.some(s => s.id === sid)), ld = Sim.G.staff.find(p => p.gb === sid && HR.lv(p) === 1); q.s = q.s.filter(s => s.id !== sid); for (const p of Sim.G.staff) if (p.gb === sid) { p.gb = 0; } if (ld) this.down(ld); if (q.x && !q.s.length) c.g = c.g.filter(x => x !== q); this.done(); },
+  delG(c, gid) { const q = c.g.find(q => q.id === gid), ld = Sim.G.staff.find(p => p.gb === gid && HR.lv(p) === 2), o = c.g.find(x => x !== q && !x.x && x.k === q.k && (x.sc || '') === (q.sc || '')) || c.g.find(x => x !== q && x.x && x.k === q.k && (x.sc || '') === (q.sc || '')); if (ld) this.down(ld); if (o) { o.s.push(...q.s); c.g = c.g.filter(x => x !== q); } else if (q.s.length) { q.x = 1; q.n = ''; } else c.g = c.g.filter(x => x !== q); this.done(); },
+  /* 從別班調人過來 */
+  move(c, from, to, n) { const G = Sim.G, L = Org.tree(c), A = (L.g.length ? L.g.flatMap(q => q.s) : L.s), a = A.find(s => s.id === from), b = A.find(s => s.id === to); if (!a || !b) return 0; const P = a.m.filter(p => !HR.lv(p)).slice(0, n); for (const p of b.m) p.gb = p.gb || to; for (const s of A) if (s.id) for (const p of s.m) p.gb = s.id; for (const p of P) { p.gb = to; if (b.k !== undefined && b.k !== a.k) { if (G.att && Att.R()) p.cr = b.k; else p.sh = b.k; p.hold = 1; } } this.done(); return P.length; },
+  done() { const G = Sim.G; if (Crew.on(G)) Crew.fit(G); this.sync(G); Sim.assign(); }
+};
 /* 泡沫廠的編制。製造、維修、倉儲各一位課長管三班；每一班的組長、班長、作業員照機台數排。進料、進貨、客戶端只上日班 */
 const Crew = {
   R4: ['op', 'tech', 'logi', 'qa'], DAY: ['in', 'iqc', 'cs'], PUSH: .3, SC: { weld: '成型', saw: '片機', imm: '注塑' },
@@ -75,12 +111,14 @@ const Crew = {
   /* 每個崗位：職務、課、職級、班別、組別、人數 */
   posts(G = Sim.G, raw = 0) {
     const U = Org.all(G), R = G.att && Att.R(), per = R ? Att.rota(R).per : 1, f = w => U.find(c => c.w === w), ops = U.filter(c => c.w === 'op'), by = st => ops.find(c => c.st && c.st.includes(st)) || ops[0], n = t => G.objs.filter(o => o.t === t).length, L = [], S = this.S(G), m = { weld: n('weld'), saw: n('saw'), imm: n('imm') };
-    const V = !raw && G.vv, cut = (r, k) => V && V[r] && V[r][k] || 0; const add = (r, c, lv, sh, k, sc = '') => { if (c && k > 0) L.push({ r, u: c.id, w: c.w, lv, sh, c: Math.ceil(k / (lv < 3 && !this.DAY.includes(c.w) ? per : 1)) - (sc === 'weld' && !lv ? cut('op', sh) : c.w === 'fqc' && !lv ? cut('qa', sh) : 0), sc }); }, A = by(2), B = by(0), N = ops.find(c => c !== A && c !== B) || B, TK = U.filter(c => c.w === 'tech'), T = TK[0], TS = k => TK[k % TK.length], I = f('in'), O = f('out') || I, Q = w => f(w) || (w === 'fqc' ? U.find(c => WK[c.w].r[0] === 'qa') : null);
+    const V = !raw && G.vv, cut = (r, k) => V && V[r] && V[r][k] || 0; const add = (r, c, lv, sh, k, sc = '') => { if ((lv === 1 || lv === 2) && c && c.g && c.gk.includes(sh)) return; if (c && k > 0) L.push({ r, u: c.id, w: c.w, lv, sh, c: Math.ceil(k / (lv < 3 && !this.DAY.includes(c.w) ? per : 1)) - (sc === 'weld' && !lv ? cut('op', sh) : c.w === 'fqc' && !lv ? cut('qa', sh) : 0), sc }); }, A = by(2), B = by(0), N = ops.find(c => c !== A && c !== B) || B, TK = U.filter(c => c.w === 'tech'), T = TK[0], TS = k => TK[k % TK.length], I = f('in'), O = f('out') || I, Q = w => f(w) || (w === 'fqc' ? U.find(c => WK[c.w].r[0] === 'qa') : null);
     add('op', A, 3, 0, 1); add('tech', T, 3, 0, 1); add('logi', I || O, 3, 0, 1); add('logi', I, 0, 0, 3); add('qa', Q('iqc'), 0, 0, 2); add('qa', Q('cs'), 0, 0, 2);
     for (let k = 0; k < S; k++) {
       if (m.weld) { add('op', A, 2, k, 1, 'weld'); add('op', A, 1, k, 2, 'weld'); add('op', A, 0, k, m.weld * 4, 'weld'); } if (m.imm) { add('op', N, 2, k, 1, 'imm'); add('op', N, 1, k, 2, 'imm'); add('op', N, 0, k, m.imm, 'imm'); } if (m.saw) { add('op', B, 1, k, 2, 'saw'); add('op', B, 0, k, m.saw, 'saw'); }
       add('tech', TS(k), 2, k, 1); add('tech', TS(k), 1, k, 1); add('tech', TS(k), 0, k, 2); add('logi', O, 2, k, 1); add('logi', O, 1, k, 1); add('logi', O, 0, k, 3); add('qa', Q('ipqc'), 0, k, Math.ceil((m.weld + m.saw + m.imm) / 5)); add('qa', Q('fqc'), 0, k, m.weld + m.imm);
-    } return L;
+    }
+    /* 玩家自己排的組和班：每一組一位組長，每一班一位班長 */
+    for (const c of U) if (c.g && this.R4.includes(WK[c.w].r[0])) for (const q of c.g) if (q.k < S) { const b = { r: WK[c.w].r[0], u: c.id, w: c.w, sh: q.k, c: 1, sc: q.sc }; if (!q.x) L.push({ ...b, lv: 2 }); for (const s of q.s) L.push({ ...b, lv: 1 }); } return L;
   },
   /* 成品檢才站檢驗台 */
   table(p) { if (p.role !== 'qa' || !this.on(Sim.G)) return true; const u = Org.of(p); return !u || u.c.w === 'fqc' || !Org.has('fqc'); },
@@ -129,13 +167,15 @@ const Crew = {
   title(p, u, v) { const r = p.role, s = this.SC[p.sc] || ''; if (r === 'op') return v === 3 ? '製造課長' : v ? s + ['', '班長', '組長'][v] : ''; if (r === 'logi') return v ? '倉儲' + ['', '班長', '組長', '課長'][v] : u.c.w === 'in' ? '進貨作業員' : '出貨作業員'; if (r === 'tech') return v === 3 ? '維修課長' : v ? '' : '維修人員'; if (r === 'qa' && !v) return { iqc: '進料檢驗員', ipqc: '製程檢驗員', fqc: '成品檢驗員', cs: '客戶端專員' }[u.c.w] || ''; return ''; },
   /* 組織圖：課長 → 每班的組長 → 班長 → 組員 */
   tree(c, G) {
-    const r = WK[c.w].r[0], P = Org.ppl(c, G), h = this.head(c, G), all = this.ppl(G, r), U = r === 'logi' ? null : c.id, ld = all.filter(p => p.rk && p.rk < 3 && (U === null || p.u === U)), m = P.filter(p => !p.rk), X = this.posts(G).filter(x => x.r === r && x.lv && x.lv < 3 && (U === null || x.u === U)), g = [], used = new Set(), pick = x => { const p = ld.find(p => !used.has(p) && p.rk === x.lv && this.sh(p, G) === x.sh && (p.sc || '') === x.sc); if (p) used.add(p); return p || null; };
-    for (let k = 0; k < (c.w === 'in' ? 1 : this.S(G)); k++) {
-      const a = X.filter(x => x.sh === k), t = this.nm(k, G), t2 = t.replace('大夜班', '大夜'), A = a.filter(x => x.lv === 2).map(x => ({ p: pick(x), n: (x.sc ? t2 : t) + (this.SC[x.sc] || '') + '組長', s: [], v: 1, sc: x.sc })), mk = m.filter(p => this.sh(p, G) === k); if (!A.length) { if (!a.length && !mk.length) continue; A.push({ p: null, n: t || '日班', s: [], v: 0 }); }
-      const sq = a.filter(x => x.lv === 1).flatMap(x => Array.from({ length: x.c }, () => ({ p: pick(x), n: t + (this.SC[x.sc] || '') + '班長', m: [], v: 1, sc: x.sc }))); for (const p of ld) if (!used.has(p) && this.sh(p, G) === k) { used.add(p); p.rk === 2 ? A.push({ p, n: t + '組長', s: [], v: 1 }) : sq.push({ p, n: t + '班長', m: [], v: 1, sc: p.sc }); } if (!sq.length) sq.push({ p: null, n: t || '組員', m: [], v: 0 });
+    const r = WK[c.w].r[0], P = Org.ppl(c, G), h = this.head(c, G), all = this.ppl(G, r), U = r === 'logi' && !c.g ? null : c.id, ld = all.filter(p => p.rk && p.rk < 3 && (U === null ? p.u === c.id || !(Org.unit(p.u, G) || { c: {} }).c.g : p.u === U)), m = P.filter(p => !p.rk), X = this.posts(G).filter(x => x.r === r && x.lv && x.lv < 3 && (U === null ? x.u === c.id || !(Org.unit(x.u, G) || { c: {} }).c.g : x.u === U)), g = [], used = new Set(), pick = x => { const p = ld.find(p => !used.has(p) && p.rk === x.lv && this.sh(p, G) === x.sh && (p.sc || '') === x.sc); if (p) used.add(p); return p || null; };
+    if (c.g) for (const p of ld) if (p.gb && !Team.seat(c, p)) p.gb = 0;
+    for (let k = 0; k < (c.w === 'in' && !c.g ? 1 : this.S(G)); k++) {
+      if (c.g && c.gk.includes(k)) { g.push(...Team.shift(c, k, ld.filter(p => this.sh(p, G) === k), m.filter(p => this.sh(p, G) === k), G, this.nm(k, G))); continue; }
+      const a = X.filter(x => x.sh === k), t = this.nm(k, G), t2 = t.replace('大夜班', '大夜'), A = a.filter(x => x.lv === 2).map(x => ({ p: pick(x), n: (x.sc ? t2 : t) + (this.SC[x.sc] || '') + '組長', s: [], v: 1, k, sc: x.sc })), mk = m.filter(p => this.sh(p, G) === k); if (!A.length) { if (!a.length && !mk.length) continue; A.push({ p: null, n: t || '日班', s: [], v: 0, k }); }
+      const sq = a.filter(x => x.lv === 1).flatMap(x => Array.from({ length: x.c }, () => ({ p: pick(x), n: t + (this.SC[x.sc] || '') + '班長', m: [], v: 1, k, sc: x.sc }))); for (const p of ld) if (!used.has(p) && this.sh(p, G) === k) { used.add(p); p.rk === 2 ? A.push({ p, n: t + '組長', s: [], v: 1, k }) : sq.push({ p, n: t + '班長', m: [], v: 1, k, sc: p.sc }); } if (!sq.length) sq.push({ p: null, n: t || '組員', m: [], v: 0, k });
       for (const q of sq) (A.find(x => x.sc === q.sc) || A[0]).s.push(q); const at = new Map(G.objs.map(o => [o.id, o.t])); for (const p of mk) { const s = at.get(p.at), L = sq.filter(q => q.sc === s), Z = L.length ? L : sq; Z.reduce((a, b) => b.m.length < a.m.length ? b : a).m.push(p); } g.push(...A);
     } return { h, x: [], g, s: [], n: P.length };
   }
 };
 HR.top = r => r === 'mgr' ? 0 : HR.LAD[r] ? HR.LAD[r].length : 4;
-if (typeof module !== 'undefined') Object.assign(globalThis, { WK, Org, Crew });
+if (typeof module !== 'undefined') Object.assign(globalThis, { WK, Org, Crew, Team });

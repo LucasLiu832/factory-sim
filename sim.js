@@ -69,8 +69,8 @@ const Sim = (() => {
   }
   const cand = r => Wel.cand(person(r)), reCand = r => { G.cands = G.cands.filter(c => c.role !== r).concat([cand(r), cand(r), cand(r)]); };
   function genCands() { G.cands = Object.keys(ROLES).flatMap(r => [cand(r), cand(r), cand(r)]); }
-  function hire(id) { const c = G.cands.find(c => c.id === id); G.cands = G.cands.filter(q => q !== c); G.staff.push(c); G.cash -= m$(12000); G.m.hire += m$(12000); if (!c.u) Org.fix(); if (Crew.on(G)) Crew.fit(G); return c; }
-  function fire(id) { const p = G.staff.find(p => p.id === id), c = Math.round(p.w * (.5 + p.days / 260 * .5) + p.w / 3); G.cash -= c; G.m.hire += c; G.staff = G.staff.filter(q => q !== p); for (const q of G.staff) q.mo -= 3; return c; }
+  function hire(id) { const c = G.cands.find(c => c.id === id); G.cands = G.cands.filter(q => q !== c); G.staff.push(c); if (G.open) { G.cash -= m$(12000); G.m.hire += m$(12000); } if (!c.u) Org.fix(); if (Crew.on(G)) Crew.fit(G); return c; }
+  function fire(id) { const p = G.staff.find(p => p.id === id); if (!G.open) { G.staff = G.staff.filter(q => q !== p); return 0; } const c = Math.round(p.w * (.5 + p.days / 260 * .5) + p.w / 3); G.cash -= c; G.m.hire += c; G.staff = G.staff.filter(q => q !== p); for (const q of G.staff) q.mo -= 3; return c; }
   function needOps() { let n = 0; for (const o of G.objs) if (MS.ops(o)) n += MS.ops(o).length; const im = G.objs.filter(o => o.t === 'imm').length; return n + (Crew.on(G) ? im : Math.ceil(im / 3)); }
   function autoStaff() {
     if (Crew.on(G)) return Crew.start(G); const n = needOps(), qa = Math.max(1, Math.round(n / 12)), mk = (r, k) => { for (let i = 0; i < k; i++) G.staff.push(person(r)); };

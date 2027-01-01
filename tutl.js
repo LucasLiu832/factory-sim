@@ -16,6 +16,7 @@ const TutL = (U, api) => {
   async function fast(stop) {
     const S = Sim; U.quiet(1); let n = 0; const G = g(); while (!stop(G) && !G.over && n++ < 1500) { S.hour(); for (const e of [...G.ev]) S.decide(e, 0); if (G.hour === 1) for (const o of G.offers.slice()) if (S.atp(S.now() + o.lead * S.DAY) > o.q) S.accept(o); if (n % 24 === 0) { U.toastT(`快轉中，${S.ymd(S.now())}`); await wait(12); } } U.quiet(0); View.sync(); U.render();
   }
+  const pre = k => () => { if (g().open) return; shut(); if (!Pre.G.crw || View.edit) PreU.go(); ACT.sub('crew', k); };
   const slow = () => { const c = Sim.caps(1), i = c.indexOf(Math.min(...c)); return W.sn[i]; };
   const f = [
     { n: '開公司', go: () => { U.step(1); }, s: [
@@ -48,12 +49,20 @@ const TutL = (U, api) => {
       { s: A('fixa'), go: () => { ACT.tl('line'); ACT.lt('aisle'); }, t: '第一次先讓它幫你畫', p: '之後想改，再自己用手指拖。' },
       { s: A('fixok'), go: () => ACT.fixa(), t: '綠色就是要鋪的走道', p: '每台機台旁邊都要有走道，人才走得到。接不到的，畫面會標紅色。' },
       { s: A('lt:lane'), go: () => ACT.tl('line'), b: '我懂了', t: '黃色是堆高機專用路線', p: '堆高機只能走你畫的黃色路線。沒有畫，就先用人推車，比較慢但不用花錢。' }] },
-    { n: '接水電、裝燈', go: ed('main'), s: [
+    { n: '接水電、請人', go: ed('main'), s: [
       { s: A('pcat:util'), t: '機台沒接電，買了也不會動', p: '電給機台、水給冷卻、壓縮空氣給手臂。' },
       { s: '[data-a^="uauto"]', go: ed('util'), b: '下一步', on: () => { for (const k of ['e', 'a', 'w', 'l']) Util.auto(g(), [k]); Sim.relayout(); U.render(); }, t: '這裡可以自動全部接好', p: '第一次先讓系統接就可以，現在都接好了。之後想省錢，再自己拉線。' },
       { s: A('uk:l'), go: ed('util'), t: '按「電燈」看哪裡太暗', p: '燈太暗，不良品會變多，人也容易受傷。' },
-      { s: A('open'), go: ed('main'), t: '都好了，把工廠開起來', p: '先不用怕，開工後時間是停著的，等你按播放才會走。' }] },
-    { n: '請人、排班', go: page('fac'), s: [
+      { s: A('open'), go: ed('main'), t: '機台好了，接下來請人', p: '廠裡現在一個員工都沒有，要由你自己招募。' },
+      { s: '[data-a^="prr:"]', all: 1, go: pre('pre'), b: '我懂了', t: '左邊是每種工作要幾個人', p: '紅色是還不夠的。作業員開機台，品管檢查，倉管搬東西，業務找客人，廠長管全部。' },
+      { s: A('prt:1'), go: () => { pre('pre')(); ACT.prr('op'); }, t: '先請作業員，選「一般」就好', p: '熟手做得快，但薪水高、人也難找。新手便宜，要教一陣子。' },
+      { s: '[data-a^="prgo:"]', go: () => { pre('pre')(); ACT.prr('op'); }, t: '按一下，缺的人一次錄取', p: '想一個一個挑，就用下面的「面試」。' },
+      { s: '[data-a^="prgo:"]', go: pre('pre'), b: '幫我請其他職務', on: () => { }, off: () => { for (const x of Pre.need()) if (x.miss) Pre.make(x.r, 1, x.miss); U.render(); }, t: '其他職務也一樣', p: '這次先幫你把剩下的職務請好，之後你可以自己慢慢挑。' },
+      { s: A('sub:crew:ld'), go: pre('pre'), t: '人到齊了，再選幹部', p: '課長、班長是從員工裡面挑出來的。' },
+      { s: '.prs .v', go: pre('ld'), t: '點一個空位', p: '虛線框就是還沒有人當。' },
+      { s: '#modal [data-a^="bup:"]', t: '挑一位升上來', p: '看熟練和士氣。他原本的位置會空出來。' },
+      { s: A('propen'), go: pre('ld'), on: () => { Pre.auto(); for (const x of Pre.need()) if (x.miss) Pre.make(x.r, 1, x.miss); Sim.assign(); U.render(); }, t: '都好了，把工廠開起來', p: '其他幹部先請廠長挑好了。先不用怕，開工後時間是停著的，等你按播放才會走。' }] },
+    { n: '認識組織、排班', go: page('fac'), s: [
       { s: A('tab:crew'), t: '看看你有哪些人' },
       { s: '#sheet', go: page('crew', 'org'), re: 1, b: '我懂了', t: '最上面是你，下面一層一層管', p: '廠長管部長，部長管課長，課長管班長。平常的事他們自己決定，你看結果就好。' },
       { s: A('sub:crew:hire'), go: page('crew', 'org'), t: '按「招募」看哪裡缺人' },

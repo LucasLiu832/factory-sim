@@ -94,7 +94,7 @@ const Wel = {
   },
   /* ---------- 面試 ---------- */
   cand(p) { p.exp = Sim.clamp(Math.round((p.sk - .78) * 24 + Sim.rr(-2, 3)), 0, 18); p.nf = Sim.rnd() < .3 ? 1 : 0; p.min = Math.max(this.G.mw, Sim.round(p.w * Sim.rr(.9, 1), 500)); p.q = {}; return p; },
-  refresh(r) { const G = this.G; if (G.ref.d !== G.day) G.ref = { d: G.day, n: 0 }; if (G.ref.n >= 5) return 0; G.ref.n++; Sim.reCand(r); return 1; },
+  refresh(r) { const G = this.G; if (G.ref.d !== G.day) G.ref = { d: G.day, n: 0 }; if (G.open) { if (G.ref.n >= 5) return 0; G.ref.n++; } Sim.reCand(r); return 1; },
   left() { const G = this.G; return G.ref.d === G.day ? 5 - G.ref.n : 5; },
   ask(c, k) { if (c.q[k] || Object.keys(c.q).length >= DIFFS[this.G.diff].iv) return; c.q[k] = 1; },
   ans(c, k) {
