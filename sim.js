@@ -103,7 +103,7 @@ const Sim = (() => {
     for (const o of G.objs) o.ops = []; for (const p of G.staff) p.at = 0;
     const free = new Set(G.staff.filter(p => on(p) && (p.role === 'op' || p.role === 'qa') && (p.rk || 0) < 2 && Crew.table(p))), ST = [0, 1, 2, 3, 4].map(st => G.objs.filter(o => EQ[o.t].st === st && MS.ops(o).length && o.down <= 0 && !o._nl)), N = o => MS.ops(o).length;
     /* 先把已經有人的那一台補滿，再開下一台 */
-    const slot = st => { let e = null; for (const o of ST[st]) { const n = o.ops.length; if (n >= N(o)) continue; if (n) return o; e = e || o; } return e; };
+    const slot = st => { let e = null; if (Crew.on(G) && st === EQ.weld.st) { /* 成型機平均分人，不會有一台空著 */ for (const o of ST[st]) if (o.ops.length < N(o) && (!e || o.ops.length < e.ops.length)) e = o; return e; } for (const o of ST[st]) { const n = o.ops.length; if (n >= N(o)) continue; if (n) return o; e = e || o; } return e; };
     const put = (p, o) => { o.ops.push(p.id); p.at = o.id; free.delete(p); };
     for (const p of [...free]) if (p.fix !== '') { const o = slot(+p.fix); if (o) put(p, o); }
     for (const p of [...free]) if (p.role === 'qa') { const o = slot(EQ.qc.st); if (o) put(p, o); }
@@ -254,7 +254,7 @@ const Sim = (() => {
       let k = 0; for (let i = 1; i < 5; i++) if (id[i] < id[k]) k = i; const ideal = id[k] / 8, got = act[k]; let gap = ideal - got;
       if (gap > q$(.5) && G.open) {
         const take = (n, v) => { v = Math.min(gap, Math.max(0, v)); if (v > q$(.01)) { lose(n, v); gap -= v; } };
-        let dn = 0, ab = 0, nl = 0; for (const o of G.objs) if (EQ[o.t].st === k) { const e = { ops: MS.ops(o) }; if (o._nl) nl += capOf(o) / 8; else if (o.down > 0) dn += capOf(o) / 8; else if ((o.ops || []).length < e.ops.length) ab += capOf(o) / 8 * (1 - (o.ops || []).length / e.ops.length); }
+        let dn = 0, ab = 0, nl = 0; for (const o of G.objs) if (EQ[o.t].st === k) { const e = { ops: MS.ops(o) }; if (o._nl) nl += capOf(o) / 8; else if (o.down > 0) dn += capOf(o) / 8; else if ((o.ops || []).length < e.ops.length) ab += capOf(o) / 8 * (G.vv && (o.t === 'weld' || o.t === 'qc') && Crew.on(G) ? Math.max(0, 1 - o.ops.reduce((s, i) => s + (byId(i) ? eff(byId(i)) : 0), 0) / e.ops.length) : 1 - (o.ops || []).length / e.ops.length); }
         if (G.flags.power) take('限電', ideal * .4); take('走道沒接到', nl); take('停機', dn); take('缺人', ab);
         const src = k ? before[k - 1] : 0; if (k === 0 ? G.raw < 1 : src < c[k] / 8 && G.raw < 1) take('缺料', gap);
         if (fgRoom < c[4] / 8) take(backlog() > G.fg ? '等出貨' : '沒有訂單', gap); if (mv < 1) take('搬運來不及', gap);
@@ -369,7 +369,7 @@ const Sim = (() => {
     if (EQ.gas && P(gasRisk())) fire_('gasleak', { det: G.set.det, nt: !G.set.det && G.sec && !G.sec[1] ? 1 : 0 }, 1); if (G.sec && P((G.sec[1] ? .0006 : .008) * (Fac.guard().sl ? 2 : 1))) fire_('theft', { v: Math.round(rr(3, 9)) * 1e4 }, 2); if (EQ.gas && (!G.set.det || !G.set.vent || A.gasD < 10) && P(.012)) fire_('firechk', {}, 2);
     const cK = Adm.cantK(), rest = A.rest, ml = Wel.meal(), cant = !!ml, own = ml === 'own', hp = (Wel.happy() - 55) * .2, hot = Wel.hot() * 1.6, mc = m$(own ? 42 : HR.MEAL), cvs = [0, 1, 2].map(k => cover(k)); for (const p of G.staff) {
       const wk = here(p) && !(p.sh < 0), sh = Math.max(0, Math.min(p.sh || 0, G.set.shift - 1)), rot = G.set.rot && G.set.shift > 1 && !HR.desk(p.role), SF = HR.sft(sh);
-      const rec = (wk ? 7.5 + (cant ? .9 * cK : 0) + (G.set.b1 + G.set.b2 - 30) * .12 + (G.set.meal - 30) * .02 : 14) * (rest < 22 ? 1.25 : rest > 60 ? .8 : 1); p.fa = clamp(p.fa + (wk ? (p.role === 'logi' ? Mv.tire(G) : 0) + 7 + (rot ? 1 : SF.f) : 0) + (wk ? hot : 0) - rec, 0, 100);
+      const rec = (wk ? 7.5 + (cant ? .9 * cK : 0) + (G.set.b1 + G.set.b2 - 30) * .12 + (G.set.meal - 30) * .02 : 14) * (rest < 22 ? 1.25 : rest > 60 ? .8 : 1); p.fa = clamp(p.fa + (wk ? (p.role === 'logi' ? Mv.tire(G) : 0) + 7 + (rot ? 1 : SF.f) : 0) + (wk ? hot : 0) + (wk && G.vv && p.role === 'op' && !p.rk ? (G.vv.ld[sh] || 0) * 2.4 : 0) - rec, 0, 100);
       if (wk && sh) { G.cash -= m$(SF.a); G.m.wage += m$(SF.a); G.m.night += m$(SF.a); } if (wk && cant) { G.cash -= mc; G.m.food += mc; }
       const fair = (p.w / (HR.base(p.role) * HR.RANK[p.rk || 0].k) - (.86 + p.sk * .15)) * 40, mg = G.staff.some(q => q.role === 'mgr' && here(q)) ? 2 : -2, tg = clamp(66 + hp + fair + mg + (rest < 60 ? 3 : -6) + (cant ? 4 : 0) + (G.set.b1 + G.set.b2 - 30) * .25 + (G.set.meal - 30) * .08 + (cvs[sh] - .5) * 4 - (rot ? 2 : sh * 2.5) - p.fa * .5, 5, 95); p.mo = clamp(p.mo + (tg - p.mo) * .045, 0, 100);
     }

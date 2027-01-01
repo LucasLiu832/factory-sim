@@ -17,6 +17,7 @@ const Boss = (() => {
   /* 需要老闆介入的事 */
   function flags() {
     const G = g(), l = []; for (const f of Mg.flags()) { const k = f[0].replace(/\d+/g, ''); if ((G.mg.hold || {})[k] > G.day) continue; l.push([...f, k]); }
+    { const w = Vave.check(); if (w && !((G.mg.hold || {}).vv > G.day)) l.push([`${Crew.nm(w.k) || '日班'}減太多了`, `效率掉到 ${Math.round(w.e * 100)}%，每天少做約 ${Math.round(w.l * 100)}%`, '看怎麼辦', 'sub:crew:vv', 'vv']); }
     if (G.staff.length > 90 && !Crew.on(G)) for (const d of G.dept) { const n = Org.count(d), k = 'v' + d.id; if (n > 7 && !Org.chief(d) && d.c.some(c => WK[c.w].r.some(r => (HR.LAD[r] || []).some(x => x[2] === 4))) && !((G.mg.hold || {})[k] > G.day)) l.push([d.n + '長是空缺', '廠長代管，忙不過來，反應比較慢', '補' + d.n + '長', 'bfill:d:' + d.id, k]); } return l;
   }
 
@@ -180,8 +181,8 @@ const Boss = (() => {
   }
   const cs = () => Att.cur();
   /* 組織頁：分頁籤和幾個自己的畫面 */
-  const CT = [['org', '樹狀圖'], ['st', '名單'], ['rev', '考核'], ['duty', '班表'], ['hire', '招募'], ['wel', '福利'], ['mail', '意見']];
-  function crew(s) { if (s === 'edit') return edit(); const G = g(), H = r => hdr('組織', tb('sub:crew', CT.map(([k, n]) => [k, k === 'rev' && (G.rv.nw || Rev.low().length) || k === 'mail' && G.box.some(b => b.st === 'open') ? n + '<u></u>' : n]), s) + (r || '')); if (s === 'org') return fx(H('<button class="b3" data-a="crew:edit">改架構</button>') + tree()); if (s === 'rev') return fx(H() + rev()); if (s === 'st') return fx(H() + roster()); return null; }
+  const CT0 = [['org', '樹狀圖'], ['st', '名單'], ['rev', '考核'], ['duty', '班表'], ['hire', '招募'], ['wel', '福利'], ['mail', '意見']];
+  function crew(s) { if (s === 'edit') return edit(); const G = g(), CT = Crew.on(G) ? CT0.concat([['vv', 'VAVE']]) : CT0, H = r => hdr('組織', tb('sub:crew', CT.map(([k, n]) => [k, k === 'rev' && (G.rv.nw || Rev.low().length) || k === 'vv' && Vave.check() || k === 'mail' && G.box.some(b => b.st === 'open') ? n + '<u></u>' : n]), s) + (r || '')); if (s === 'org') return fx(H('<button class="b3" data-a="crew:edit">改架構</button>') + tree()); if (s === 'rev') return fx(H() + rev()); if (s === 'st') return fx(H() + roster()); if (s === 'vv' && Crew.on(G)) return fx(H() + VaveU.page()); return null; }
   /* 畫面更新後才做的事：縮放組織圖、拉桿、拖門 */
   function paint() {
     fit(); const r = document.querySelector('.rg'); if (r && !r.dataset.on) { r.dataset.on = 1; r.oninput = () => { $('rcv').textContent = r.value + '%'; }; r.onchange = () => { g().set.mixp = +r.value; U.render(); }; }
