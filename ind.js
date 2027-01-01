@@ -65,7 +65,7 @@ function setInd(k, v = 2) {
   for (const t in EQ) if (!EQ0[t]) delete EQ[t]; for (const t in EQ0) { for (const q in EQ[t]) delete EQ[t][q]; Object.assign(EQ[t], JSON.parse(JSON.stringify(EQ0[t]))); }
   for (const t in I.eq || {}) EQ[t] = Object.assign(EQ[t] || {}, JSON.parse(JSON.stringify(I.eq[t])));
   I.mat = I.o0.mat * (v > 1 ? MK[k] || 1 : 1); I.truck = I.o0.truck; if (v > 1 && I.ms === 1) {  I.truck = Math.round(I.truck * (I.tkk || 1)); const cw = I.crew || { cnc: 2, weld: 2 }; for (const t in cw) { const e = EQ[t], p = e.ops[e.ops.length - 1], b = (I.body || {})[t]; for (let i = 0; i < cw[t]; i++) { const y = -e.h + 1 + (e.h * 2 - 2) * (i + .5) / cw[t]; e.ops.push([-Math.max(e.w * .72, p ? Math.abs(p[0]) : 0), +y.toFixed(2)]); } } const dn = (I.t0 || 1500) / 640; EQ.rack.store *= dn; EQ.store.fg *= dn; for (const t in I.cap2 || {}) EQ[t].cap = I.cap2[t]; }
-  if (I.stg) for (const t in EQ) for (const q of ['price', 'mv']) if (EQ[t][q]) EQ[t][q] *= I.ms;
+  MS.apply(I); if (I.stg) for (const t in EQ) for (const q of ['price', 'mv']) if (EQ[t][q]) EQ[t][q] *= I.ms;
   (I.swap ? ['saw', 'cnc', 'weld', 'pack', 'qc'] : STQ).forEach((t, i) => { STAGES[i].eq = t; EQ[t].st = i; }); FLOW = ['rack', ...STAGES.map(s => s.eq), 'store'];
   for (const r in ROLES0) ROLES[r].w = ROLES0[r].w * I.ms;
   for (const z in SITES0) { Object.assign(SITES[z], SITES0[z]); LOT[z] = LOT0[z]; if (I.stg || I.own || v > 1) { const c = SITES[z], p = presetCost(k, z); c.rent = SITES0[z].rent * I.ms * (I.stg > 2 ? .8 : 1); c.ping = SITES0[z].ping * 1; c.own = Math.ceil((p * .42 + 2.8 * 21 * I.price * tgtOf(z) * .8) / 1e6) * 1e6; c.loan = Math.ceil(p * .62 / 1e6) * 1e6; } else SITES[z].own += Math.ceil(utilCost(z) * .8 / 1e5) * 1e5; }

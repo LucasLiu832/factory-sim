@@ -15,14 +15,14 @@ const UN_ = { saw: [.2, 6], cnc: [.4, 0], weld: [.5, 8], qc: [.05, 0], pack: [.4
 const F2 = { s: [8, 5, 180e4], m: [10, 7, 320e4], l: [14, 9, 560e4], xl: [18, 12, 900e4] };
 const Util = {
   U: null, cal: {},
-  need(o) { const e = EQ[o.t]; if (e.need) return { e: e.kw }; if (e.st === undefined && !['imm', 'crush', 'pell', 'gas'].includes(o.t)) return null; const u = UN_[e.sp || o.t] || [.2, 0], r = {}; if (e.kw > .9) r.e = e.kw; if (u[0]) r.a = u[0]; if (u[1]) r.w = u[1]; return Object.keys(r).length ? r : null; },
+  need(o) { const e = EQ[o.t], kw = MS.kw(o); if (e.need) return { e: kw }; if (e.st === undefined && !['imm', 'crush', 'pell', 'gas'].includes(o.t)) return null; const u = UN_[e.sp || o.t] || [.2, 0], r = {}; if (kw > .9) r.e = kw; if (u[0]) r.a = u[0]; if (u[1]) r.w = u[1]; return Object.keys(r).length ? r : null; },
   /* 一座能供應多少：讓建議佈局剛好需要小 1、中 2、大 3 座，再留兩成五餘裕 */
   sup(site) {
     const k = W.k + W.v + site; if (this.cal[k]) return this.cal[k]; const n = { s: 1, m: 2, l: 3, xl: 5 }[site], t = { e: 26 * n, a: 0, w: 0 }; for (const o of Layout.base(site)) { const q = this.need(o); if (q) for (const x in q) t[x] += q[x]; }
     if (t.w) t.e += 4 * n; const up = (v, s) => Math.ceil(v * 1.25 / n / s) * s; return this.cal[k] = { n, e: up(t.e, 10), a: Math.max(1, up(t.a, .5)), w: Math.max(40, up(t.w, 20)), hasW: t.w > 0, hasA: t.a > 0 };
   },
   supk(site) { const s = this.sup(site), k = SITES[site].kk || 1; return k > 1 ? { ...s, e: Math.ceil(s.e * k / 10) * 10 } : s; },
-  cells(o, S, ring) { const a = Layout.rect(o), r = []; for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) r.push(y * S.w + x); if (ring) { for (let x = a.x0; x < a.x1; x++) { if (a.y0) r.push((a.y0 - 1) * S.w + x); if (a.y1 < S.h) r.push(a.y1 * S.w + x); } for (let y = a.y0; y < a.y1; y++) { if (a.x0) r.push(y * S.w + a.x0 - 1); if (a.x1 < S.w) r.push(y * S.w + a.x1); } } return r; },
+  cells(o, S, ring) { const a = Layout.rect(o), r = []; a.x0 = Math.floor(a.x0); a.y0 = Math.floor(a.y0); a.x1 = Math.ceil(a.x1); a.y1 = Math.ceil(a.y1); for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) r.push(y * S.w + x); if (ring) { for (let x = a.x0; x < a.x1; x++) { if (a.y0) r.push((a.y0 - 1) * S.w + x); if (a.y1 < S.h) r.push(a.y1 * S.w + x); } for (let y = a.y0; y < a.y1; y++) { if (a.x0) r.push(y * S.w + a.x0 - 1); if (a.x1 < S.w) r.push(y * S.w + a.x1); } } return r; },
   nb(i, S) { const x = i % S.w, y = (i / S.w) | 0, r = []; if (x) r.push(i - 1); if (x < S.w - 1) r.push(i + 1); if (y) r.push(i - S.w); if (y < S.h - 1) r.push(i + S.w); return r; },
   /* 每一種線路：從來源沿著線走，走得到的機台才有供應；同一個網路的來源一起分擔 */
   calc(G) {
@@ -38,12 +38,12 @@ const Util = {
       id.forEach((v, i) => { if (v >= 0) U.live[t].add(i); });
     }
     const L = U.lux = new Float32Array(n); const bl = G.lx || {}; for (const i of u.l) { if (bl[i]) continue; const x = i % S.w, y = (i / S.w) | 0; for (let Y = Math.max(0, y - 5); Y <= Math.min(S.h - 1, y + 5); Y++) for (let X = Math.max(0, x - 5); X <= Math.min(S.w - 1, x + 5); X++) { const d = Math.hypot(X - x, Y - y); if (d < 5.5) L[Y * S.w + X] += 340 / (1 + (d / 1.9) ** 2); } }
-    let dk = 0, m = 0; U.dark = []; for (const o of l) if (EQ[o.t].ops && EQ[o.t].ops.length) { const c = this.cells(o, S, 1), v = c.reduce((s, i) => s + L[i], 0) / c.length, w = o.t === 'qc' ? 500 : 300, k = Math.min(1, v / w); o._lx = v; m++; dk += 1 - k; if (k < .8) U.dark.push(o); if (o.t === 'qc') U.qc = Math.min(U.qc === undefined ? 1 : U.qc, k); }
+    let dk = 0, m = 0; U.dark = []; for (const o of l) if (MS.ops(o) && MS.ops(o).length) { const c = this.cells(o, S, 1), v = c.reduce((s, i) => s + L[i], 0) / c.length, w = o.t === 'qc' ? 500 : 300, k = Math.min(1, v / w); o._lx = v; m++; dk += 1 - k; if (k < .8) U.dark.push(o); if (o.t === 'qc') U.qc = Math.min(U.qc === undefined ? 1 : U.qc, k); }
     U.dk = m ? dk / m : 0; U.qc = U.qc === undefined ? 1 : U.qc; return this.U = U;
   },
   /* 自動接線：每台還沒接到的機台，沿最短路接回現有網路。回傳新增的格子 */
   wire(G, t) {
-    const S = SITES[G.site], n = S.w * S.h, l = G.objs.filter(o => !o.f), src = l.filter(o => EQ[o.t].src === t), add = []; if (!src.length) return add; const on = new Uint8Array(n), body = new Uint8Array(n); for (const i of G.u[t]) on[i] = 1; for (const o of l) if (EQ[o.t].ops || EQ[o.t].src) for (const i of this.cells(o, S)) body[i] = 1;
+    const S = SITES[G.site], n = S.w * S.h, l = G.objs.filter(o => !o.f), src = l.filter(o => EQ[o.t].src === t), add = []; if (!src.length) return add; const on = new Uint8Array(n), body = new Uint8Array(n); for (const i of G.u[t]) on[i] = 1; for (const o of l) if (MS.ops(o) || EQ[o.t].src) for (const i of this.cells(o, S)) body[i] = 1;
     const net = new Set(), grow = c => { const q = []; for (const i of c) if (on[i] && !net.has(i)) { net.add(i); q.push(i); } while (q.length) for (const j of this.nb(q.pop(), S)) if (on[j] && !net.has(j)) { net.add(j); q.push(j); } };
     const seed = this.cells(src[0], S)[0]; if (!this.cells(src[0], S, 1).some(i => on[i])) { on[seed] = 1; add.push(seed); } grow(this.cells(src[0], S, 1));
     const ce = Layout.center(src[0]), far = o => { const p = Layout.center(o); return Math.hypot(p[0] - ce[0], p[1] - ce[1]); }, todo = src.slice(1).concat(l.filter(o => (this.need(o) || {})[t])).sort((a, b) => far(a) - far(b));
@@ -70,7 +70,7 @@ const Util = {
   /* 在牆邊找不擋路的位置放來源 */
   place(site, list) {
     const S = SITES[site], sp = this.supk(site), out = list.map(o => ({ ...o })), ids = () => out.map((o, i) => ({ id: i + 1, ...o }));
-    let A = Layout.analyze(site, ids()); const was = A.ok, use = new Set(); for (const l of A.legs) for (const p of l.paths) for (const i of p) use.add(i);
+    let A = Layout.analyze(site, ids()); const was = A.ok, use = new Set(); for (const l of A.legs) for (const p of l.paths) for (const i of p) use.add(((i / A.g.w | 0) >> 1) * S.w + (i % A.g.w >> 1));
     const spots = []; for (let y = S.h - 1; y >= 0; y--) spots.push([0, y], [S.w - 1, y]); for (let x = 1; x < S.w - 1; x++) spots.push([x, S.h - 1], [x, 0]); for (let y = S.h - 2; y > 0; y--) for (let x = 1; x < S.w - 1; x++) spots.push([x, y]);
     const need = []; for (let i = 0; i < sp.n; i++) { need.push('panel'); if (sp.hasA) need.push('comp'); if (sp.hasW) need.push('tower'); }
     for (const t of need) { let done = 0, tr = 0; for (const free of [1, 0]) { for (const [x, y] of spots) { for (const r of t === 'comp' ? [0, 1] : [x ? 2 : 0]) { const o = { t, x, y, r }; if (Layout.canPlace(site, ids(), o) || free && this.cells(o, S).some(i => use.has(i))) continue; if (tr++ > 40) break; const B = Layout.analyze(site, [...ids(), { id: -5, ...o }]); if (was && !B.ok) continue; out.push(o); done = 1; break; } if (done || tr > 40) break; } if (done) break; tr = 0; } }

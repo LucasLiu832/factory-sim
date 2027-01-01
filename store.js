@@ -27,5 +27,7 @@ const Store = (() => {
     const o = JSON.parse(new TextDecoder().decode(await pipe(u, new DecompressionStream('gzip')))); if (!o || !(o.P && Array.isArray(o.P.fac) && o.P.fac.length || o.g || o.tr)) throw Error('save'); return o;
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
-  return { put, clear, read, code, decode };
+  /* 另外存的小東西（老闆照片）：給值是寫入，空字串是刪除，不給值是讀取 */
+  async function side(k, v) { if (v === undefined) { let s = null; try { s = localStorage.getItem(k); } catch { } return s || await Promise.race([tx('readonly', o => o.get(k)), new Promise(r => setTimeout(r, 1500))]); } try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } await tx('readwrite', o => v ? o.put(v, k) : o.delete(k)); }
+  return { side, put, clear, read, code, decode };
 })();

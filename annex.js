@@ -29,9 +29,9 @@ const Annex = {
     N.bld = []; for (const o of G.yard.o) { if (['hall', 'gate', 'green', 'park', 'solar'].includes(o.t)) continue; const r = this.rect(G, o); N.bld.push([o.t, r]); if (o.t === 'dry' && N.k === 'd') { for (let x = r[0] + 2.6; x < r[2] - 2; x += 5) for (let y = r[1] + 3.4; y < r[3] - 2.6; y += 7) N.o.push(['dry1', x, y, 0, 0]); } else if (o.t !== 'dry') N.B.push(r); } for (const o of N.o) N.B.push([o[1] - 2.1, o[2] - 3, o[1] + 2.1, o[2] + 3]);
   },
   /* 行政樓大廳：樓層圖的座標（0 到 12）和廠房座標互換 */
-  lobby(N) { const a = Math.atan2(N.V[1], N.V[0]) - Math.PI, c = Math.cos(a), s = Math.sin(a), T = this.TH, bx = N.gx + N.V[0] * T, by = N.gy + N.V[1] * T; N.ang = a; N.to = (x, y) => [bx + (x - 12) * c - (y - 1.11) * s, by + (x - 12) * s + (y - 1.11) * c]; N.fr = (x, y) => { const p = x - bx, q = y - by; return [12 + p * c + q * s, 1.11 - p * s + q * c]; }; N.M = (() => { const o = N.to(0, 0); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, o[0], o[1], 0, 1]); })(); },
+  lobby(N) { const [LW, LD] = Ofc.sz(1); N.LW = LW; N.LD = LD; const a = Math.atan2(N.V[1], N.V[0]) - Math.PI, c = Math.cos(a), s = Math.sin(a), T = this.TH, bx = N.gx + N.V[0] * T, by = N.gy + N.V[1] * T; N.ang = a; N.to = (x, y) => [bx + (x - LW) * c - (y - 1.11) * s, by + (x - LW) * s + (y - 1.11) * c]; N.fr = (x, y) => { const p = x - bx, q = y - by; return [LW + p * c + q * s, 1.11 - p * s + q * c]; }; N.M = (() => { const o = N.to(0, 0); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, o[0], o[1], 0, 1]); })(); },
   /* 在這個房間裡面嗎；能不能站 */
-  inside(N, x, y) { const [u, v] = N.uv(x, y); if (N.F) { const q = N.fr(x, y); return q[0] > 0 && q[0] < 12.05 && q[1] > 0 && q[1] < 12; } return v > .02 && v < N.D + .2 && u > N.lo - .2 && u < N.hi + .2; },
+  inside(N, x, y) { const [u, v] = N.uv(x, y); if (N.F) { const q = N.fr(x, y); return q[0] > 0 && q[0] < N.LW + .05 && q[1] > 0 && q[1] < N.LD; } return v > .02 && v < N.D + .2 && u > N.lo - .2 && u < N.hi + .2; },
   /* 門洞 */
   gap(N, x, y, R) { const [u, v] = N.uv(x, y); return v > -.6 && v < .75 && Math.abs(u - N.u0) < N.dw - Math.min(R, N.dw * .55); }
 };

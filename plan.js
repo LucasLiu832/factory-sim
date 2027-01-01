@@ -29,7 +29,7 @@ const PlanUI = h => {
     const G = g(), S = SITES[G.site], a = Yard.area(o); switch (o.t) {
       case 'hall': return `${S.maxStaff} ${W.ms > 1 ? '組' : '人'}，月租 ${wan(Sim.rentOf())}`;
       case 'wraw': return `多放 ${nf(EQ.rack.store * 3 * a / 256)} ${W.unit}份材料，${link(o)}`; case 'wfg': return `多放 ${nf(EQ.store.fg * 10 * a / 256)} ${W.unit}成品，${link(o)}`;
-      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'park': { const s = Yard.spots(o); return `可以停 ${s.car} 台汽車、${s.moto} 台機車`; } case 'green': return '大家午休可以散步，越大心情越好'; case 'dorm': return '外地員工住這裡，越大越留得住人'; case 'off': return '三層樓，' + ((Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '貼著廠房就會開門');
+      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'park': { const s = Yard.spots(o); return `可以停 ${s.car} 台汽車、${s.moto} 台機車`; } case 'green': return '大家午休可以散步，越大心情越好'; case 'dorm': return '外地員工住這裡，越大越留得住人'; case 'off': return (() => { const r = Yard.rect(o, G.site), w = Math.max(8, Math.round((r[2] - r[0]) * 4)), d = Math.max(8, Math.round((r[3] - r[1]) * 4)), A = w * d, l = OfPlan(2, { c: 0, w: 0, b: 0 }, w, d).o, m = l.filter(q => q[0] === 'ofmeet').length; return `三層樓，每層 ${A} 平方公尺。2 樓坐 ${l.filter(q => q[0] === 'ofpod').length * 4} 人，${m ? m + ' 間會議室' : '沒有獨立會議室'}${l.some(q => q[0] === 'ofboss') ? '、主管室' : ''}，`; })() + ((Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '貼著廠房就會開門');
     } return '';
   }
   const link = o => (Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '沒貼著廠房，要走戶外';

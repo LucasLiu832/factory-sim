@@ -79,16 +79,16 @@ const Wel = {
   happy() { return Sim.clamp(42 + this.parts().reduce((s, x) => s + x[1], 0), 0, 100); },
   /* ---------- 人力需求 ---------- */
   need() {
-    const G = this.G, S = G.set.shift, L = [], have = (r, f = () => true) => G.staff.filter(p => p.role === r && f(p)).length, by = {}; let qs = 0;
-    for (const o of G.objs) { const e = EQ[o.t]; if (e.st === 3) { qs += e.ops.length; continue; } if (e.ops && e.ops.length) (by[o.t] = by[o.t] || [0, 0])[0]++, by[o.t][1] += e.ops.length; }
+    const G = this.G, S = Att.R() ? Att.heads(Att.R()) : G.set.shift, L = [], have = (r, f = () => true) => G.staff.filter(p => p.role === r && f(p)).length, by = {}; let qs = 0;
+    for (const o of G.objs) { const e = { st: EQ[o.t].st, ops: MS.ops(o) }; if (e.st === 3) { qs += e.ops.length; continue; } if (e.ops && e.ops.length) (by[o.t] = by[o.t] || [0, 0])[0]++, by[o.t][1] += e.ops.length; }
     const im = this.cnt('imm'); if (im) by.imm = [im, Math.ceil(im / 3)]; let on = 0; const at = {}; for (const p of G.staff) if (p.at) { const o = G.objs.find(o => o.id === p.at); if (o) at[o.t] = (at[o.t] || 0) + 1; }
-    const posts = Object.keys(by).map(t => { on += by[t][1]; return { n: EQ[t].n, c: by[t][0], need: by[t][1] * S, at: at[t] || 0, per: by[t][1] }; });
+    const posts = Object.keys(by).map(t => { on += by[t][1]; return { n: EQ[t].n, c: by[t][0], need: Math.ceil(by[t][1] * S), at: at[t] || 0, per: by[t][1] }; });
     const op = have('op', p => (p.rk || 0) < 2), T = Sim.trans(), bn = Math.min(...Sim.caps(1)), lg = have('logi'), fk = this.cnt('fork'), mc = G.objs.filter(Sim.isM).length;
     let ln = Math.max(1, Math.ceil(bn * Math.max(.05, T.per) / q$(400) / .92 - .15)); ln = Math.min(160, ln);
-    L.push({ r: 'op', need: on * S, have: op, posts, why: '每台機器要有人操作，' + (S > 1 ? S + ' 個班都要排滿' : '一班') });
-    L.push({ r: 'qa', need: qs * S, have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
-    L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.max(1, ln) * S, have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
-    L.push({ r: 'sales', need: Math.max(Sim.salesN(), S), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
+    L.push({ r: 'op', need: Math.ceil(on * S), have: op, posts, why: '每台機器要有人操作，' + (Att.R() ? '輪休的組別也要排滿' : S > 1 ? S + ' 個班都要排滿' : '一班') });
+    L.push({ r: 'qa', need: Math.ceil(qs * S), have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
+    L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.ceil(Math.max(1, ln) * S), have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
+    L.push({ r: 'sales', need: Math.max(Sim.salesN(), G.set.shift), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
     L.push({ r: 'clean', need: Ops.need(), have: have('clean'), why: `地面現在 ${Math.round(G.cl ? G.cl.v : 80)} 分。人不夠會慢慢變髒，比較容易滑倒` }); if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
   },
   /* ---------- 面試 ---------- */
@@ -134,7 +134,7 @@ const SUGS = {
   fan: { t: '廠房太熱，想要大風扇', x: '下午站在機台旁邊，衣服都濕了，有人頭暈。', ok: G => Wel.hot() > .3, c: pay_, f: () => '答應了。到「佈局」把風扇放在人多的地方', go: 'edit', e: '要自己到佈局購買，每台 1.2 萬', p: 3 },
   brk: { t: '休息的地方太遠', x: '休息 15 分鐘，光走路就用掉一半。', ok: () => Sim.A.rest > 45, c: pay_, f: () => '答應了。到「佈局」把休息室搬近一點', go: 'edit', e: '要自己到佈局搬動或加蓋', p: 1.4 },
   tea: { t: '休息時間太短', x: '連續站四個小時，腳很痠，後面就容易做錯。', ok: G => G.set.b1 + G.set.b2 < 30, c: pay_, f: G => { G.set.b1 = Math.max(15, G.set.b1); G.set.b2 = Math.max(15, G.set.b2); return '上下午都改成休息 15 分鐘'; }, e: '產量會少約 3%，但比較不會累', p: 3 },
-  ot: { t: '最近加班太多了', x: '這個月幾乎天天加班，家人都在抱怨。', ok: G => G.set.ot > 0 && G.staff.reduce((s, p) => s + p.ot, 0) / G.staff.length > 24, c: pay_, f: G => { G.set.ot = 0; return '先停止加班，記得重新看訂單交期'; }, e: '停止加班。趕不上的訂單要另外想辦法', p: 3 },
+  ot: { t: '最近加班太多了', x: '這個月幾乎天天加班，家人都在抱怨。', ok: G => (G.set.ot > 0 || Att.R()) && G.staff.reduce((s, p) => s + p.ot, 0) / G.staff.length > 24, c: pay_, f: G => { Att.safe(); return '先停止加班，記得重新看訂單交期'; }, e: '停止加班。趕不上的訂單要另外想辦法', p: 3 },
   tools: { t: '工具要有固定位置', x: '每次找扳手要找五分鐘。做工具板、畫線定位，大家都省時間。', r: ['op', 'tech'], ok: G => G.imp.q < .2, c: () => 18000, f: G => { G.imp.q += .1; return '人員疏失造成的不良少一成'; }, e: '人員疏失造成的不良，大約少一成' },
   proof: { t: '加一個防呆治具', x: '有人把工件放反，做完才發現。加兩根定位銷，放反就裝不進去。', r: ['op', 'qa'], ok: G => G.imp.q < .3, c: () => 26000, f: G => { G.imp.q += .15; return '放錯、漏做的不良少一成半'; }, e: '放錯、漏做的不良，大約少一成半', p: 1.3 },
   cart: { t: '換好推的推車', x: '現在的推車輪子卡卡的，一趟要兩個人推。', r: ['logi'], ok: G => G.imp.tr < .2, c: () => 32000, f: G => { G.imp.tr += .1; return '倉管每天可以多搬一成'; }, e: '倉管每天可以多搬一成', p: 1.3 },

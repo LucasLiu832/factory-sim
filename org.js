@@ -37,7 +37,7 @@ const Org = {
   can: (c, r) => WK[c.w].r.includes(r),
   /* 沒有單位、或單位不收這個職務的人，放到最缺人的那一課 */
   fix(G = this.G) {
-    const U = this.all(G), ids = new Map(U.map(c => [c.id, c])), n = {}; for (const p of G.staff) { const c = ids.get(p.u); if (c && this.can(c, p.role)) n[p.u] = (n[p.u] || 0) + 1; else p.u = 0; } const dm = c => c.w === 'op' && c.st ? Math.max(1, (G.objs || []).reduce((s, o) => s + (EQ[o.t].ops && c.st.includes(EQ[o.t].st) ? EQ[o.t].ops.length : 0), 0)) : 1;
+    const U = this.all(G), ids = new Map(U.map(c => [c.id, c])), n = {}; for (const p of G.staff) { const c = ids.get(p.u); if (c && this.can(c, p.role)) n[p.u] = (n[p.u] || 0) + 1; else p.u = 0; } const dm = c => c.w === 'op' && c.st ? Math.max(1, (G.objs || []).reduce((s, o) => s + (MS.ops(o) && c.st.includes(EQ[o.t].st) ? MS.ops(o).length : 0), 0)) : 1;
     const D = new Map(U.map(c => [c.id, dm(c)])); for (const p of G.staff) { if (p.u || p.role === 'mgr') continue; const L = U.filter(c => this.can(c, p.role)); if (!L.length) continue; const b = L.sort((a, b) => (n[a.id] || 0) / D.get(a.id) - (n[b.id] || 0) / D.get(b.id))[0]; p.u = b.id; n[b.id] = (n[b.id] || 0) + 1; }
   },
   ppl(c, G = this.G) { return G.staff.filter(p => p.u === c.id); }, count(d, G = this.G) { const s = new Set(d.c.map(c => c.id)); return G.staff.filter(p => s.has(p.u)).length; },

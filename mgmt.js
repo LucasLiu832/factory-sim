@@ -24,11 +24,11 @@ const Mg = {
   morning() {
     const G = this.G, D = []; if (!G.open) return; const M = G.mg; M.n0 = M.n; const poor = w => Sim.rnd() > w.k; let w;
     /* 調人 */
-    const lk = Sim.lack(), a = lk.findIndex(x => x > 0), sp = G.set.shift > 1 && a >= 0 ? G.staff.filter(p => p.role === 'op' && !p.rk && lk[Math.min(p.sh || 0, G.set.shift - 1)] === 0 && this.spare(Math.min(p.sh || 0, G.set.shift - 1)) > 0)[0] : null;
-    if (a >= 0) { w = this.who('crew'); if (sp) { const f = () => { sp.sh = a; Sim.assign(); return ''; }, s = `從${HR.SHIFT[Math.min(sp.sh || 0, 2)].n}調${sp.n}到${HR.SHIFT[a].n}`; if (w) { if (poor(w)) this.say(w, HR.SHIFT[a].n + '缺人，沒有發現可以從別班調人', '機台空著', 1, 'crew'); else { f(); this.say(w, s, '', 0, 'crew'); } } else D.push({ id: 'crew', n: s, e: '那一班的機台就有人顧', f }); } }
+    const lk = Sim.lack(), a = lk.findIndex(x => x > 0), sp = G.set.shift > 1 && a >= 0 && !Att.R() ? G.staff.filter(p => p.role === 'op' && !p.rk && lk[Math.min(p.sh || 0, G.set.shift - 1)] === 0 && this.spare(Math.min(p.sh || 0, G.set.shift - 1)) > 0)[0] : null;
+    if (a >= 0) { w = this.who('crew'); if (sp) { const f = () => { sp.sh = a; Sim.assign(); return ''; }, s = `從${HR.SHIFT[Math.min(sp.sh || 0, 2)].n}調${sp.n}到${HR.sft(a).n}`; if (w) { if (poor(w)) this.say(w, HR.sft(a).n + '缺人，沒有發現可以從別班調人', '機台空著', 1, 'crew'); else { f(); this.say(w, s, '', 0, 'crew'); } } else D.push({ id: 'crew', n: s, e: '那一班的機台就有人顧', f }); } }
     /* 加班 */
     const lt = this.late(), H = ['', '加班 1 小時', '加班 2 小時'][2]; w = this.who('plan');
-    if (lt && !G.set.ot && G.set.shift < 3) { const C = CLIENTS[lt.c].n, f = () => { G.set.ot = 2; M.ot = 1; return ''; }; if (w) { if (poor(w)) this.say(w, `${C}的訂單快來不及，沒有安排加班`, '可能遲交', 1, 'plan'); else { f(); this.say(w, `${H}，趕${C}的訂單`, '', 0, 'plan'); } } else D.push({ id: 'ot', n: H, e: `${C}的訂單快來不及`, f }); }
+    if (lt && !G.set.ot && G.set.shift < 3 && !Att.R() && !G.att.wk) { const C = CLIENTS[lt.c].n, f = () => { G.set.ot = 2; M.ot = 1; return ''; }; if (w) { if (poor(w)) this.say(w, `${C}的訂單快來不及，沒有安排加班`, '可能遲交', 1, 'plan'); else { f(); this.say(w, `${H}，趕${C}的訂單`, '', 0, 'plan'); } } else D.push({ id: 'ot', n: H, e: `${C}的訂單快來不及`, f }); }
     else if (!lt && G.set.ot && M.ot && w) { G.set.ot = 0; M.ot = 0; this.say(w, '訂單趕上了，今天不加班', '', 0, 'plan'); }
     /* 保養 */
     const kc = G.objs.filter(o => Sim.isM(o)), av = kc.reduce((s, o) => s + o.cond, 0) / Math.max(1, kc.length); w = this.who('pm');
@@ -58,7 +58,7 @@ const Mg = {
     M.res.push({ d: G.day, t: L.t, m: L.made, p: L.plan, s: L.inp ? L.scrap / L.inp : 0, k: (Object.entries(d).sort((a, b) => b[1] - a[1])[0] || [''])[0], ...this.pl(L) }); if (M.res.length > 70) M.res.shift(); M.cl = M.cl.filter(c => G.day - c.d < 15);
   },
   /* 今天大概賺多少：做好的東西能賣的錢，扣掉一天的固定支出；o、l 是準時和遲交的張數 */
-  pl(L) { const G = this.G, M = G.mg, f = Sim.fixedMonth(), fx = (f.wage + f.rent + f.int + f.maint + (f.dep || 0)) / 21.7, a = G.m.onT, b = G.m.late, o = Math.max(0, a - (a >= (M.o0 || 0) ? M.o0 || 0 : 0)), l = Math.max(0, b - (b >= (M.o1 || 0) ? M.o1 || 0 : 0)); M.o0 = a; M.o1 = b; return { v: Math.round(L.made * Math.max(0, Sim.avgPrice() - Sim.unitVar()) - fx), o, l }; },
+  pl(L) { const G = this.G, M = G.mg, f = Sim.fixedMonth(), fx = (f.wage + f.rent + f.int + f.maint + (f.dep || 0)) / Att.wd(), a = G.m.onT, b = G.m.late, o = Math.max(0, a - (a >= (M.o0 || 0) ? M.o0 || 0 : 0)), l = Math.max(0, b - (b >= (M.o1 || 0) ? M.o1 || 0 : 0)); M.o0 = a; M.o1 = b; return { v: Math.round(L.made * Math.max(0, Sim.avgPrice() - Sim.unitVar()) - fx), o, l }; },
   /* 老闆該不該介入：[標題, 說明, 按鈕, 動作, 人] */
   flags() {
     const G = this.G, M = G.mg, l = [], r = M.res.slice(-3), K = { 停機: 'down', 偷懶: 'slack', 缺人: 'lack' }; 

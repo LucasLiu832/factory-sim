@@ -17,7 +17,7 @@ const Ops = {
   techs: () => Sim.G.staff.filter(p => p.role === 'tech' && Sim.on(p)), broken: () => Sim.G.objs.filter(o => o.down > 0 && o.why === '故障' && !o.f),
   /* 有沒有人在修：維修照停最久的先修，一個人顧一台 */
   fixing(o) { if (o.vend) return true; const l = this.broken().filter(q => !q.vend).sort((a, b) => (b.pri || 0) - (a.pri || 0) || (b.dh || 0) - (a.dh || 0)); return l.indexOf(o) < this.techs().length; },
-  empty: () => Sim.G.objs.filter(o => !o.f && EQ[o.t].st !== undefined && EQ[o.t].ops.length && !(o.ops || []).length && !(o.down > 0) && !o._nl),
+  empty: () => Sim.G.objs.filter(o => !o.f && EQ[o.t].st !== undefined && MS.ops(o).length && !(o.ops || []).length && !(o.down > 0) && !o._nl),
   hour() {
     const G = this.G, c = G.cl, br = this.broken(); for (const o of G.objs) if (o.down > 0 && o.why === '故障') o.dh = (o.dh || 0) + 1; else if (o.dh) { o.dh = 0; o.pri = 0; }
     c.dh += br.length; const on = G.staff.filter(p => Sim.on(p) && !HR.desk(p.role)); c.sn += on.length; c.sl += on.filter(p => p.slack).length; c.lk += this.empty().length; { const q = Fac.guard(); if (q.n) { c.gn = (c.gn || 0) + 1; c.gs = (c.gs || 0) + q.sl; } } c.v += (this.target() - c.v) * .014; this.spots();

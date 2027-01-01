@@ -15,7 +15,7 @@ const Fac = {
     for (const f of G.fq.slice()) { if (!f.k2 && Sim.rnd() < (c.length ? G.pol.frep ? .06 : .022 : .006)) f.k2 = 1; if (f.k2 && (c.length || f.b || f.x)) { f.h = (f.h === undefined ? f.x ? 4 : 2 : f.h) - 1; if (f.h <= 0) this.done(f); } }
     const F = G.fire; if (!F.blk && Sim.rnd() < .0035 * (G.pol.s5 ? .4 : 1) * (G.pol.route ? .15 : 1)) this.block(); else if (F.blk && c.length && Sim.rnd() < .03) F.blk = null;
   },
-  at(x, y) { return Sim.G.objs.some(o => { if (o.f || FLR(o.t)) return false; const [w, h] = Layout.size(o); return x >= o.x && x < o.x + w && y >= o.y && y < o.y + h; }); },
+  at(x, y) { return Sim.G.objs.some(o => { if (o.f || FLR(o.t)) return false; const [w, h] = Layout.size(o); return x + 1 > o.x && x < o.x + w && y + 1 > o.y && y < o.y + h; }); },
   brk(k, i) { const G = Sim.G, w = SITES[G.site].w; G.fq.push({ id: G.nid++, k, x: i % w * 2 + 1, y: Math.floor(i / w) * 2 + 1, i, d: G.day }); if (k === 'lamp') { G.lx[i] = 1; Util.calc(G); } },
   done(f) { const G = Sim.G, c = m$(f.k === 'lamp' ? 1200 : 3500) * (f.x ? 3 : 1); G.fq = G.fq.filter(q => q !== f); if (f.k === 'lamp') { delete G.lx[f.i]; Util.calc(G); } G.cash -= c; G.m.maint += c; Sim.say('info', f.k === 'lamp' ? '壞掉的燈換好了' : '漏水修好了'); },
   /* 老闆通知廠務課：馬上去 */
@@ -80,7 +80,7 @@ const Land = {
   day() { const G = Sim.G; if (G.exp && Sim.now() >= G.exp.t1) this.finish(); if (G.scT && G.sc < G.scT) G.sc = Math.min(G.scT, G.sc + (G.scT - (G.sc0 || 1)) / 60); },
   finish() {
     const G = Sim.G, e = G.exp, st = G.site, q = this.quote(e.k), H = Yard.hall(G), a = Yard.rect(H, st), r = H.r % 4, ow = SITES[st].w, od = SITES[st].h, rk = G.rk0 || SITES[st].rk || 1; G.exp = null; if (!q) return;
-    for (const o of G.yard.o) { if (o === H || o.t === 'gate') continue; if (o.x >= a[2]) o.x += q.dx; if (o.y >= a[3]) o.y += q.dy; } const [w, h] = [a[2] - a[0] + q.dx, a[3] - a[1] + q.dy]; H.w = r % 2 ? h : w; H.h = r % 2 ? w : h; G.yard.lot = q.lot; LOT[st] = q.lot; if (e.k === 'buy') G.rk0 = rk; else if (G.rk0) G.xrent = (G.xrent || 0) + e.rent; this.reg(G, ow, od); G.sc0 = G.sc; G.scT = Math.max(G.sc, tgtOf(q.z) / q$(640)); Yard.sync(G); Yard.calc(G); Sim.relayout(); G.flags.grown = 9; G.expd = q.z; Sim.say('good', '擴建完成，現在是' + SITES0[q.z].n + '工廠'); if (Sim.onGrow) Sim.onGrow(q);
+    for (const o of G.yard.o) { if (o === H || o.t === 'gate') continue; if (o.x >= a[2]) o.x += q.dx; if (o.y >= a[3]) o.y += q.dy; } const [w, h] = [a[2] - a[0] + q.dx, a[3] - a[1] + q.dy]; H.w = r % 2 ? h : w; H.h = r % 2 ? w : h; Pave.shift(G, a, q.dx, q.dy); G.yard.lot = q.lot; LOT[st] = q.lot; if (e.k === 'buy') G.rk0 = rk; else if (G.rk0) G.xrent = (G.xrent || 0) + e.rent; this.reg(G, ow, od); G.sc0 = G.sc; G.scT = Math.max(G.sc, tgtOf(q.z) / q$(640)); Yard.sync(G); Yard.calc(G); Sim.relayout(); G.flags.grown = 9; G.expd = q.z; Sim.say('good', '擴建完成，現在是' + SITES0[q.z].n + '工廠'); if (Sim.onGrow) Sim.onGrow(q);
   },
   /* 廠房變寬以後，水電燈的格子編號要重算 */
   reg(G, ow, od) { Yard.apply(G); const nw = SITES[G.site].w; if (nw === ow) return; const f = i => Math.floor(i / ow) * nw + i % ow; if (G.u) for (const k of ['e', 'a', 'w', 'l']) if (G.u[k]) G.u[k] = G.u[k].map(f); const l = {}; for (const i in G.lx) l[f(+i)] = 1; G.lx = l; for (const q of G.fq) q.i = f(q.i); }

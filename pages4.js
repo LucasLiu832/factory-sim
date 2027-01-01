@@ -49,7 +49,7 @@ const Pages4 = h => {
   let cur = 0;
   const F = () => P().fac, nm = f => Corp.name(f), last = f => f.hist[f.hist.length - 1];
   function group(tab, T) {
-    const n = F().filter(f => f.open).length, H = h.hd(n > 1 ? P().brand.n + '集團' : P().brand.n, `老闆 ${esc(P().boss)}，${n} 間工廠，${DIFFS[P().diff].n}難度`) + T; return H + { all, up, src, ipo }[tab || 'all']();
+    const n = F().filter(f => f.open).length, H = h.hd(n > 1 ? P().brand.n + '集團' : P().brand.n, `${BossP.img(24)} 老闆 ${esc(P().boss)}，${n} 間工廠，${DIFFS[P().diff].n}難度`) + T; return H + { all, up, src, ipo }[tab || 'all']();
   }
   function all() {
     const tot = Corp.net(1), pin = {}; F().forEach(f => pin[f.county] = 1); let over = ''; F().forEach((f, i) => { const t = TWC[f.county], k = F().slice(0, i).filter(q => q.county === f.county).length; over += `<g transform="translate(${t.x + k * 16} ${t.y})"><circle r="11" class="mr ${i === P().cur ? 'me' : ''}"/><path d="M-5 5V-3l3.400 2.600V-3l3.400 2.600v-6H5v11.400z" class="mi"/></g>`; });

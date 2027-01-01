@@ -52,7 +52,7 @@ const Pages2 = h => {
   }
   const grade = R => { const s = (1 - Math.min(1, R.late / R.n * 2)) * .5 + (R.qn ? Math.max(0, 1 - R.q / R.qn / .04) : .6) * .5; return s > .82 ? 'A' : s > .65 ? 'B' : s > .45 ? 'C' : 'D'; };
   function hr() {
-    const G = g(), m = G.m, n = Math.max(1, G.staff.length), w = Sim.fixedMonth().wage, fr = Sim.clamp((m.days + G.hour / Sim.dayH()) / 21.7, .02, 1);
+    const G = g(), m = G.m, n = Math.max(1, G.staff.length), w = Sim.fixedMonth().wage, fr = Sim.clamp((m.days + G.hour / Sim.dayH()) / Att.wd(), .02, 1);
     return `<div class="st">${chief('ad')}${chief('mt')}<div class="g3">${kpi('出勤率', m.attN ? pct(m.att / m.attN) : '—')}${kpi('離職', m.quit + ' 人', '', m.quit > 1 ? 'lo' : '')}${kpi('在職', n + ' 人')}</div>
     ${table([['出勤率', m.attN ? pct(m.att / m.attN) : '—', L(m => m.attN ? m.att / m.attN : NaN, pct), 1, '實際上班人次 ÷ 應到人次。請病假、受傷和特休會拉低。'], ['離職率', pct(m.quit / n), L(m => m.quit / n, pct), -1, '每月離職人數 ÷ 在職人數。超過 5% 就要找原因。'], ['每人加班', (m.otH / n).toFixed(1) + ' 小時', L(m => m.otH / n, v => v.toFixed(1)), -1, '法定每月上限 46 小時。'], ['每人產量', nf(m.made / n) + ' 件', L(m => m.made / n, nf), 1, '產量 ÷ 全部員工，包含間接人員。'], ['人事費', nf(m.wage + w * fr), L(m => m.wage, nf), -1, '薪資、加班費、津貼，加上雇主負擔。'], ['人事占收入', m.rev ? pct((m.wage + w * fr) / m.rev, 0) : '—', L(m => m.wage / m.rev, v => pct(v, 0)), -1], ['停機次數', m.bd + ' 次', L(m => m.bd, nf), -1, '維修部的成績單。'], ['維修保養費', nf(m.maint), L(m => m.maint, nf), 0]])}</div>`;
   }
