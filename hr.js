@@ -40,6 +40,7 @@ const HR = {
   /* 這天是什麼日子：'' 平日、'hol' 國定假日、'sat' 休息日、'sun' 例假 */
   kind: d => d.getDay() === 0 ? 'sun' : HR.hol(d) ? 'hol' : d.getDay() === 6 ? 'sat' : '',
   sft: i => typeof Att !== 'undefined' && Att.R() && i ? { n: '夜班', a: 350, f: 3 } : HR.SHIFT[i],
+  /* 牆上時鐘的天黑時段 */ dark(g, k) { const h = +this.clock(g.hour, g.set, g.hf ? 30 : -30 * (g.lu || 0)).slice(0, 2); return h >= (k ? 19 : 18) || h < 6; },
   clock(h, s, mn) { const ln = Att.len(), i = Math.min(s.shift - 1, Math.floor(h / ln)), k = h - i * ln; const m = (8 + h) * 60 + (i + (k >= 4 ? 1 : 0)) * s.meal + (mn || 0); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 };
 if (typeof module !== 'undefined') Object.assign(globalThis, { HOL, HR });

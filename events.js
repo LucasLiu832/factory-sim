@@ -5,6 +5,7 @@ const Events = (() => {
   const st = d => Sim.byId(d.id) || { n: '員工', w: 0, mo: 50, role: 'op', sk: 1 }, ob = (d, G) => G.objs.find(o => o.id === d.id) || { t: W.key };
   const pay = v => { v *= W.ms; Sim.G.cash -= v; Sim.G.m.evt += v; }, Y = v => m$(v) >= 1e4 ? wan(m$(v)) + '元' : nf(m$(v)) + ' 元', Q = v => nf(Math.max(1, q$(v))), mood = v => { for (const p of Sim.G.staff) p.mo = Sim.clamp(p.mo + v, 0, 100); };
   const tr = (c, v) => { Sim.G.trust[c] = Sim.clamp(Sim.G.trust[c] + v, 0, 100); }, C = i => CLIENTS[i].n, cm = () => Sim.avgPrice() - Sim.unitVar();
+  const EL = G => Sim.round(Math.max(m$(3e6), (f => f.wage + f.rent)(Sim.fixedMonth())), 1e5);
   const isNeck = (t) => EQ[t].st === Sim.neck();
   const aud = () => { const G = Sim.G, l = []; if (CO.risk(G) > 1.3) l.push('防護具'); if (!G.set.pm) l.push('定期保養'); if (G.claims.some(c => c.st === 'open')) l.push('客訴還沒結案'); if (!Wel.aidOk()) l.push('急救人員'); return l; };
   return {
@@ -62,7 +63,7 @@ const Events = (() => {
     rate: { ic: 'market', les: 'cash', title: (d, G) => '貸款利率變成 ' + G.rate.toFixed(2) + '%', text: (d, G) => '你還有 ' + wan(G.loan) + '貸款。', math: (d, G) => '每月利息約 ' + nf(G.loan * G.rate / 1200) + ' 元。利息算費用，還本金則不算費用，但一樣會用掉現金。', opts: () => [{ n: '知道了', e: '', f: () => '' }] },
     fx: { ic: 'market', les: 'be', title: d => d.up ? '日圓升值，外銷較好賺' : '日圓貶值，外銷變少賺', text: () => '會影響日本外銷商的新報價。', math: (d, G) => '匯率指數 ' + Math.round(G.fx * 100) + '，已接的訂單不受影響。', opts: () => [{ n: '知道了', e: '', f: () => '' }] },
     minwage: { ic: 'market', les: 'be', title: (d, G) => '最低工資調為 ' + nf(G.mw), text: d => '有 ' + d.n + ' 位員工跟著調薪。', math: () => '人事是固定成本，調高後損益兩平的件數也會上升。', opts: () => [{ n: '知道了', e: '', f: () => '' }] },
-    broke: { ic: 'warn', les: 'cash', title: () => '現金用完了', text: () => '連續 12 個工作天現金為負，公司就會倒閉。', math: (d, G) => '客戶還欠你 ' + wan(G.ar.reduce((s, a) => s + a.v, 0)) + '。賺錢的公司，也可能因為收款太慢而倒閉。', def: 1, opts: (d, G) => [{ n: '緊急貸款', e: '借 ' + wan(m$(3e6)) + '，手續費 ' + wan(m$(9e4)) + '', f: () => { Sim.loan(m$(3e6)); pay(9e4); return '暫時度過難關'; } }, { n: '貼現應收帳款', e: '立刻收回，扣 4%', f: () => { const v = G.ar.reduce((s, a) => s + a.v, 0); G.ar = []; G.cash += v * .96; G.m.evt += v * .04; return '收回 ' + wan(v * .96); } }] }
+    broke: { ic: 'warn', les: 'cash', title: () => '現金用完了', text: () => '連續 12 個工作天現金為負，公司就會倒閉。', math: (d, G) => '客戶還欠你 ' + wan(G.ar.reduce((s, a) => s + a.v, 0)) + '。賺錢的公司，也可能因為收款太慢而倒閉。', def: 1, opts: (d, G) => [{ n: '緊急貸款', e: '借 ' + wan(EL(G)) + '，手續費 ' + wan(EL(G) * .03), f: () => { const v = EL(G); Sim.loan(v); pay(v * .03 / W.ms); return '暫時度過難關'; } }, { n: '貼現應收帳款', e: '立刻收回，扣 4%', f: () => { const v = G.ar.reduce((s, a) => s + a.v, 0); G.ar = []; G.cash += v * .96; G.m.evt += v * .04; return '收回 ' + wan(v * .96); } }] }
   };
 })();
 if (typeof module !== 'undefined') globalThis.Events = Events;

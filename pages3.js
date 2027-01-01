@@ -6,6 +6,7 @@ const GLOS = {
   '公司帳戶': ['公司存在銀行的錢。薪水、材料、房租、設備都從這裡付。變成負的，就快要付不出薪水了。', G => `帳戶裡有 ${nf(G.cash)} 元，月底要付薪水約 ${nf(Sim.fixedMonth().wage)} 元`],
   '零用金': ['放在辦公室抽屜裡的現鈔，買茶水、文具、螺絲這類小東西用。販賣機投進來的錢也放這裡。', G => `現在有 ${nf(G.petty)} 元`],
   '客戶還沒付的錢': ['貨已經送到，發票也開了，但客戶還沒匯款。這是你的錢，只是還不能用。會計上叫「應收帳款」。', G => `總共 ${nf(G.ar.reduce((s, a) => s + a.v, 0))} 元`],
+  '要付給供應商的錢': ['材料已經叫了，但還沒付錢。月結就是到貨後過一陣子才付。會計上叫「應付帳款」。', G => `總共 ${nf((G.ap || []).reduce((s, a) => s + a.v, 0))} 元`],
   '銀行貸款': ['跟銀行借的錢。每個月要付利息，也要還一部分本金。', G => `還欠 ${nf(G.loan)} 元，年利率 ${G.rate.toFixed(2)}%`],
   '壓在貨上的錢': ['材料、半成品和成品都是花錢買來的，賣出去之前，錢就卡在倉庫裡。會計上叫「存貨」。', G => '庫存越多越安全，但帳戶裡能用的錢就越少'],
   '收款': ['交貨以後，客戶過多久才會匯款。60 天的意思是：今天送到，兩個月後才拿得到錢。這段時間的薪水和材料，要先用自己的錢撐著。', G => `客戶現在總共還欠你 ${wan(G.ar.reduce((s, a) => s + a.v, 0))}`],
@@ -44,7 +45,7 @@ const Pages3 = h => {
   function money() {
     const G = g(), ar = G.ar.reduce((s, a) => s + a.v, 0), nx = G.ar.slice().sort((a, b) => a.due - b.due)[0], f = Sim.fixedMonth(), out = f.wage + f.rent + f.int, D = DIFFS[G.diff];
     show(`${head('錢在哪裡', 'fin')}<div class="st" style="margin-top:4px"><div class="g2"><div class="pn"><small>公司帳戶</small><b class="big ${G.cash < 0 ? 'lo' : ''}" style="display:block">${wan(G.cash)}</b></div><div class="pn"><small>零用金</small><b class="big" style="display:block">${nf(G.petty)} 元</b></div></div>
-    <div class="pn li"><div><div class="row"><small>客戶還沒付的錢</small><b>${wan(ar)}</b></div>${nx ? `<small>下一筆 ${wan(nx.v)}，${Sim.ymd(nx.due)} 由${C(nx.c)}匯入</small>` : ''}</div><div class="row"><small>壓在貨上的錢</small><b>${wan(stock())}</b></div><div class="row"><small>銀行貸款</small><b class="am">−${wan(G.loan)}</b></div>${D.vat ? row('下次要繳的營業稅', wan(Math.max(0, G.vat)), 'am') : ''}</div>
+    <div class="pn li"><div><div class="row"><small>客戶還沒付的錢</small><b>${wan(ar)}</b></div>${nx ? `<small>下一筆 ${wan(nx.v)}，${Sim.ymd(nx.due)} 由${C(nx.c)}匯入</small>` : ''}</div><div class="row"><small>要付給供應商的錢</small><b class="am">−${wan((G.ap || []).reduce((s, a) => s + a.v, 0))}</b></div><div class="row"><small>壓在貨上的錢</small><b>${wan(stock())}</b></div><div class="row"><small>銀行貸款</small><b class="am">−${wan(G.loan)}</b></div>${D.vat ? row('下次要繳的營業稅', wan(Math.max(0, G.vat)), 'am') : ''}</div>
     <div class="calc"><small>月底要付</small>薪水 ${wan(f.wage)}，租金 ${wan(f.rent)}，利息 ${wan(f.int)}，合計 ${wan(out)}。<br>${G.cash > out ? '帳戶裡的錢夠付。' : `<span class="lo">還差 ${wan(out - G.cash)}，要先收款或借錢。</span>`}</div>
     <div class="pn"><div class="row"><span>零用金用完自動補<br><small>補到 ${wan(m$(5e4))}元</small></span><button class="b2 sm ${G.set.petA ? 'on' : ''}" data-a="peta">${G.set.petA ? '已開啟' : '已關閉'}</button></div>${G.set.petA ? '' : `<button class="b2" style="margin-top:9px" data-a="petf" ${G.petty >= m$(5e4) ? 'disabled' : ''}>現在補零用金</button>`}</div><div class="g2"><button class="b2" data-a="close;fin:cash">借款與還款</button><button class="btn" style="min-height:46px" data-a="close">關閉</button></div></div>`);
   }
