@@ -29,7 +29,7 @@ const PlanUI = h => {
     const G = g(), S = SITES[G.site], a = Yard.area(o); switch (o.t) {
       case 'hall': return `${S.maxStaff} ${W.ms > 1 ? '組' : '人'}，月租 ${wan(Sim.rentOf())}`;
       case 'wraw': return `多放 ${nf(EQ.rack.store * 3 * a / 256)} ${W.unit}份材料，${link(o)}`; case 'wfg': return `多放 ${nf(EQ.store.fg * 10 * a / 256)} ${W.unit}成品，${link(o)}`;
-      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'off': return '三層樓，' + ((Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '貼著廠房就會開門');
+      case 'dry': return `每天能晾 ${nf(a * DRYM * CURE[G.set.cure || 2])} ${W.unit}`; case 'gas': return `離廠房 ${Math.round(Yard.F.gasH)}、離晾片區 ${Math.round(Yard.F.gasD)} 公尺`; case 'park': { const s = Yard.spots(o); return `可以停 ${s.car} 台汽車、${s.moto} 台機車`; } case 'green': return '大家午休可以散步，越大心情越好'; case 'dorm': return '外地員工住這裡，越大越留得住人'; case 'off': return '三層樓，' + ((Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '貼著廠房就會開門');
     } return '';
   }
   const link = o => (Yard.F.ports.find(p => p.id === o.id) || {}).adj ? '有門直通廠房' : '沒貼著廠房，要走戶外';
@@ -64,8 +64,8 @@ const PlanUI = h => {
     });
     el.addEventListener('pointermove', e => {
       if (!m) return; const [X, Y] = pos(e), c = toC(X, Y), o = m.o; let n = { ...o };
-      if (m.c === undefined) { const [w, d] = Yard.size(o); n.y = o.t === 'gate' ? 0 : Sim.clamp(Math.round(c[0] - m.dx), o.t === 'guard' ? 0 : 1, D - d); n.x = Sim.clamp(Math.round(c[1] - m.dy), 0, W - w); }
-      else { const a = [...m.a], lm = YT[o.t].lim, mn = Math.min(...lm), Mn = Math.max(...lm), y = Sim.clamp(Math.round(c[0]), 1, D), x = Sim.clamp(Math.round(c[1]), 0, W); /* 角落 0 左上=深處高 x，1 右上=靠路高 x，2 左下，3 右下 */ if (m.c % 2) a[1] = Math.min(y, a[3] - mn); else a[3] = Math.max(y, a[1] + mn); if (m.c < 2) a[2] = Math.max(x, a[0] + mn); else a[0] = Math.min(x, a[2] - mn); let w = a[2] - a[0], d = a[3] - a[1]; if (Math.max(w, d) < Mn) return; n.x = a[0]; n.y = a[1]; [n.w, n.h] = o.r % 2 ? [d, w] : [w, d]; }
+      if (m.c === undefined) { const [w, d] = Yard.size(o); n.y = o.t === 'gate' ? 0 : Sim.clamp(Math.round(c[0] - m.dx), 0, D - d); n.x = Sim.clamp(Math.round(c[1] - m.dy), 0, W - w); }
+      else { const a = [...m.a], lm = YT[o.t].lim, mn = Math.min(...lm), Mn = Math.max(...lm), y = Sim.clamp(Math.round(c[0]), 0, D), x = Sim.clamp(Math.round(c[1]), 0, W); /* 角落 0 左上=深處高 x，1 右上=靠路高 x，2 左下，3 右下 */ if (m.c % 2) a[1] = Math.min(y, a[3] - mn); else a[3] = Math.max(y, a[1] + mn); if (m.c < 2) a[2] = Math.max(x, a[0] + mn); else a[0] = Math.min(x, a[2] - mn); let w = a[2] - a[0], d = a[3] - a[1]; if (Math.max(w, d) < Mn) return; n.x = a[0]; n.y = a[1]; [n.w, n.h] = o.r % 2 ? [d, w] : [w, d]; }
       if (m.ln && m.ln.x === n.x && m.ln.y === n.y && m.ln.w === n.w && m.ln.h === n.h) return; m.ln = n; if (!q && n.x === o.x && n.y === o.y && n.w === o.w && n.h === o.h) return; T = Yard.trial(g(), n, o.id); bad = T.bad; q = bad ? n : { ...n, x: T.o.x, y: T.o.y, r: T.o.r }; paint();
     });
     const up = () => { if (!m) return; const o = m.o, n = q, b = bad; m = null; q = T = null; bad = ''; if (n && !b) { Yard.move(o, n); calc(); } else if (b) toast('warn', b); draw(); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { m = null; q = T = null; bad = ''; paint(); });

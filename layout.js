@@ -140,13 +140,17 @@ const Layout = {
     return { inj, mix, nl: g.nl, badBelt: g.bad, comps: g.comps, strict: g.strict, side, doors, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], lk, fn: [...fn], jam, jams: jams.slice(0, 4), jamAll: jams, noise, rest, wc, ok: !miss.length && !blocked.length };
   },
   /* 通往戶外晾片區的門：離晾片區最近、沒被擋住的邊格 */
+  /* 晾片區那扇門開在哪面牆：轉角的格子選面向晾片區的那一面 */
+  sideE(x, y, S, p) { const l = []; if (x < 1) l.push([0, -p[0]]); if (x >= S.w - 1) l.push([1, p[0] - S.w]); if (y >= S.h - 1) l.push([2, p[1] - S.h]); if (y < 1) l.push([3, -p[1]]); return l.sort((a, b) => b[1] - a[1])[0][0]; },
   side(site, objs, ds) {
     const S = SITES[site], G = Yard.G_, d = Yard.F.dry && Yard.F.dry[0]; if (!G || !d) return null; ds = ds || this.doors(site, objs); const a = Yard.rect(d, G.site), p = Yard.inHall(G, (a[0] + a[2]) / 2, (a[1] + a[3]) / 2), k = G.dr && G.dr.side, own = new Uint8Array(S.w * S.h); for (const o of objs) if (!o.f && !FLR(o.t)) { const r = this.rect(o); for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) own[y * S.w + x] = o.t === 'store' ? 1 : 2; } const ai = this.strict(objs) ? new Set(objs.filter(o => o.t === 'aisle').map(o => o.y * S.w + o.x)) : null; /* 舊存檔第一次開：沿用原本接在走道上的那扇門 */
     if (k && k[2] === Math.round(p[0]) && k[3] === Math.round(p[1]) && k[0] < S.w && k[1] < S.h && own[k[1] * S.w + k[0]] < 2) return { i: k[1] * S.w + k[0], x: k[0], y: k[1], p }; let b = null, bd = 1e9;
-    for (let y = 1; y < S.h; y++) for (let x = 0; x < S.w; x++) { if (x && x < S.w - 1 && y < S.h - 1) continue; const i = y * S.w + x; if (own[i] || ds.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) < 2)) continue; const v = Math.hypot(x + .5 - p[0], y + .5 - p[1]) + (x < S.w - 1 ? 3 : 0) + (ai && !ai.has(i) ? 500 : 0); if (v < bd) { bd = v; b = { i, x, y, p }; } } return b;
+    /* 開在面向晾片區的那面牆：離晾片區邊緣最近的格子優先，再挑靠中間的 */
+    const q0 = Yard.inHall(G, a[0], a[1]), q1 = Yard.inHall(G, a[2], a[3]), lo = [Math.min(q0[0], q1[0]), Math.min(q0[1], q1[1])], hi = [Math.max(q0[0], q1[0]), Math.max(q0[1], q1[1])], far = (v, k) => Math.max(0, lo[k] - v, v - hi[k]);
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { if (x && x < S.w - 1 && y && y < S.h - 1) continue; const i = y * S.w + x; if (own[i] || ds.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) < 2)) continue; const e = this.sideE(x, y, S, p), w = [[0, y + .5], [S.w, y + .5], [x + .5, S.h], [x + .5, 0]][e], v = Math.hypot(far(w[0], 0), far(w[1], 1)) + Math.hypot(w[0] - p[0], w[1] - p[1]) * .2 + (ai && !ai.has(i) ? 500 : 0); if (v < bd) { bd = v; b = { i, x, y, p }; } } return b;
   },
   /* 記住每扇門的位置，只有玩家搬建築或改門才會變 */
-  pin(G, A) { if (!G.objs.some(o => !o.f && !FLR(o.t))) { G.dr = {}; return; } if (!A.ok && !(G.dr && Object.keys(G.dr).length)) return; const d = G.dr = G.dr || {}; for (const o of A.doors) d[o.id] = [o.x, o.y]; if (A.side) d.side = [A.side.x, A.side.y, Math.round(A.side.p[0]), Math.round(A.side.p[1])]; },
+  pin(G, A) { if (!G.objs.some(o => !o.f && !FLR(o.t))) { G.dr = { ...G.dru }; return; } if (!A.ok && !(G.dr && Object.keys(G.dr).length)) return; const d = G.dr = G.dr || {}; for (const o of A.doors) d[o.id] = [o.x, o.y]; if (A.side) d.side = [A.side.x, A.side.y, Math.round(A.side.p[0]), Math.round(A.side.p[1])]; },
   /* 自動排：依流程順序，料架靠後牆，成品區靠近通往成品倉庫的門 */
   auto(site) { if (!(W.v > 1 && W.ms === 1)) return this.auto_(site, 1); let l; for (let k = 1; k > .6; k -= .06) { l = this.auto_(site, k); if (!this.left) break; } return l; },
   auto_(site, kT) {

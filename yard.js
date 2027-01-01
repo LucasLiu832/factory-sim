@@ -13,12 +13,12 @@ const YT = {
   wfg: { n: '成品倉庫', w: 4, h: 4, lim: [2, 2], price: 170e4, d: '做好的貨先進這裡，再從出貨碼頭上車。緊貼廠房會自動開一道門' },
   din: { n: '進貨碼頭', w: 2, h: 4, price: 48e4, d: '材料車停這裡卸貨。後面一定要緊貼原料倉庫，不能接廠房' },
   dout: { n: '出貨碼頭', w: 2, h: 4, price: 56e4, d: '貨車停這裡裝貨。後面一定要緊貼成品倉庫，不能接廠房' },
-  park: { n: '員工停車場', w: 4, h: 3, price: 46e4, d: '停車方便，遲到、請假的人比較少，也比較好招人' },
+  park: { n: '員工停車場', w: 4, h: 3, lim: [2, 3], price: 46e4, d: '停車方便，遲到、請假的人比較少，也比較好招人' },
   off: { n: '行政樓', w: 3, h: 4, lim: [2, 2], price: 420e4, d: '業務、人事、財務和採購都在這裡上班，三層樓。1 樓可以放食堂、廁所和休息區' },
   dry: { n: '晾片區', w: 3, h: 4, lim: [2, 2], price: 35e4, foam: 1, d: '戶外遮雨棚，四面通風。剛做好的泡沫片材放在這裡，讓丁烷散掉、厚度穩定' },
   gas: { n: '丁烷區', w: 2, h: 2, price: 38e4, foam: 1, d: '存放發泡用的丁烷鋼瓶，用管線送到片材機。易燃，要離廠房和晾片區遠一點' },
   dorm: { n: '宿舍', w: 3, h: 4, price: 380e4, d: '外地員工有地方住，離職的人變少' },
-  green: { n: '綠化公園', w: 3, h: 3, price: 38e4, d: '午休可以散步，大家心情比較好' },
+  green: { n: '綠化公園', w: 3, h: 3, lim: [2, 2], price: 38e4, d: '午休可以散步，大家心情比較好' },
   waste: { n: '廢水處理', w: 3, h: 2, price: 150e4, d: '自己處理製程廢水，不用每月花錢請人載走' },
   trans: { n: '高壓變電站', w: 3, h: 2, price: 120e4, d: '用電上限多一半，機台多的時候才不會超約罰款' },
   solar: { n: '屋頂太陽能', price: 190e4, d: '裝在主廠房屋頂，每月電費少一成多' }
@@ -35,6 +35,15 @@ const Yard = {
   rect(o, st) { const [w, h] = this.size(o, st); return [o.x, o.y, o.x + w, o.y + h]; },
   /* 造價照面積算；開局送的部分不用錢，只付加大的 */
   price(t, o, G = Sim.G) { const e = YT[t]; if (!e.price) return 0; if (t === 'solar') { const h = this.hall(G); return m$(e.price * this.area(h, G.site) / 768); } const b = e.w * e.h, n = o ? (o.w || e.w) * (o.h || e.h) : b, f = o && o.fr ? (o.fr > 1 ? o.fr : b) : 0; return Math.round(m$(e.price * Math.max(0, n - f) / b)); },
+  /* 停車格：車一排 5 公尺、車道 6 公尺，兩排車共用一條車道；最後一條車道另一邊停機車。回傳每一排從哪裡開始、停什麼 */
+  rows(d) { const l = [[0, 'c']]; let p = 5; for (;;) { const m = d - p; if (m < 11) { l.push([Math.max(p, d - 2.4), 'm']); break; } l.push([p + 6, 'c']); p += 11; if (d - p < 13.3) { l[l.length - 1].push(1); break; } l.push([p, 'c']); p += 5; } return l; },
+  /* r 是地面範圍（公尺）：回傳白線，還有每台車的位置、車頭方向（0 到 3 是 90 度一格） */
+  lay(o, r) {
+    const Lx = r[2] - r[0] >= r[3] - r[1], D = Lx ? r[3] - r[1] : r[2] - r[0], Q = this.spots(o), n = Q.n, at = (u, v) => Lx ? [r[0] + u, r[1] + v] : [r[0] + v, r[1] + u], a0 = Lx ? 1 : 0, h1 = (a, b) => { const x = Math.sin(a * 12.99 + b * 78.2) * 43758.5; return x - Math.floor(x); }, bars = [], v = [];
+    this.rows(D).forEach(([p, ty, x], k) => { const nc = ty === 'm' ? 0 : n - (x ? Q.mx : 0), m0 = .2 + nc * 2.6; if (nc) for (let i = 0; i <= nc; i++) bars.push([...at(.2 + i * 2.6, p + .1), ...at(.2 + i * 2.6, p + 5)]); for (let i = 0; i < nc; i++) v.push(['c', ...at(1.5 + i * 2.6, p + 2.6), a0 + (h1(o.id, i + k * 40) > .7 ? 2 : 0), o.id * 31 + i + k * 97]); for (const [c, u] of ty === 'm' ? [[n * 2, p]] : x ? [[Q.mx * 2, p + .1], [Q.mx * 2, p + 2.6]] : []) { for (let i = 0; i <= c; i++) bars.push([...at(m0 + i * 1.3, u), ...at(m0 + i * 1.3, u + 2.3)]); for (let i = 0; i < c; i++) v.push(['m', ...at(m0 + .65 + i * 1.3, u + 1.2), a0, o.id * 77 + i + k * 193 + Math.round(u)]); } });
+    return { bars, v, c: at((Lx ? r[2] - r[0] : r[3] - r[1]) / 2, D / 2) };
+  },
+  spots(o, st) { const [w, h] = this.size(o, st).map(v => v * 4), n = Math.floor((Math.max(w, h) - .4) / 2.6), mx = Math.max(1, Math.round(n * .3)); let car = 0, moto = 0; for (const [, t, x] of this.rows(Math.min(w, h))) if (t === 'm') moto += n * 2; else { car += n - (x ? mx : 0); if (x) moto += mx * 4; } return { n, mx, car, moto }; },
   full(o) { return this.price(o.t, { ...o, fr: 0 }); },
   /* 建議配置：左邊倉庫，中間廠房，右邊行政樓；免洗餐具再加戶外的晾片區和丁烷區 */
   plan(k, st) {
@@ -80,8 +89,8 @@ const Yard = {
   inHall(G, x, y) { const h = this.hall(G), a = this.rect(h, G.site), W_ = a[2] - a[0], D_ = a[3] - a[1]; let u = x - a[0], v = y - a[1]; const r = h.r % 4; if (r === 1) [u, v] = [v, W_ - u]; else if (r === 2) [u, v] = [W_ - u, D_ - v]; else if (r === 3) [u, v] = [D_ - v, u]; return [u * 2, v * 2]; },
   cover(G) { const [w, d] = LOT[G.site], T = w * d * 16; let c = 0, u = 0; for (const o of G.yard.o) { if (o.t === 'gate') continue; const a = this.area(o, G.site); u += a; if (o.t !== 'green' && o.t !== 'park' && o.t !== 'trans') c += a; } return { land: T, used: u, left: T - u, cov: c / T }; },
   can(G, o, ig) {
-    const [W, D] = LOT[G.site], a = this.rect(o, G.site); if (o.t === 'gate') { if (a[0] < 0 || a[2] > W) return '超出圍牆'; } else if (a[0] < 0 || a[1] < (o.t === 'guard' ? 0 : 1) || a[2] > W || a[3] > D) return o.y < 1 ? '大門旁邊要留車道' : '超出圍牆';
-    for (const b of G.yard.o) { if (b.id === ig) continue; if (YD[b.t] && YD[b.t] === o.t) continue; const q = this.rect(b, G.site); if (a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]) return '跟' + YT[b.t].n + '重疊'; if ((o.t === 'gas' && b.t !== 'gate') || b.t === 'gas') if (a[0] <= q[2] && a[2] >= q[0] && a[1] <= q[3] && a[3] >= q[1]) return '丁烷區周圍 2 公尺內不能有東西，要空一格'; if ((YD[o.t] && b.t === 'hall' || o.t === 'hall' && YD[b.t]) && this.edge(a, q)) return '碼頭不能接廠房，貨要先進倉庫'; }
+    const [W, D] = LOT[G.site], a = this.rect(o, G.site); if (o.t === 'gate') { if (a[0] < 0 || a[2] > W) return '超出圍牆'; } else if (a[0] < 0 || a[1] < 0 || a[2] > W || a[3] > D) return '超出圍牆';
+    for (const b of G.yard.o) { if (b.id === ig) continue; if (YD[b.t] && YD[b.t] === o.t) continue; const q = this.rect(b, G.site); if (a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]) return b.t === 'gate' ? '大門前面要留給貨車進出' : '跟' + YT[b.t].n + '重疊'; if ((o.t === 'gas' && b.t !== 'gate') || b.t === 'gas') if (a[0] <= q[2] && a[2] >= q[0] && a[1] <= q[3] && a[3] >= q[1]) return '丁烷區周圍 2 公尺內不能有東西，要空一格'; if ((YD[o.t] && b.t === 'hall' || o.t === 'hall' && YD[b.t]) && this.edge(a, q)) return '碼頭不能接廠房，貨要先進倉庫'; }
     if (YD[o.t] && !this.wh(G, o)) return YT[o.t].n + '後面要緊貼' + YT[YD[o.t]].n;
     if (o.t === 'off' && ig && G.adm && G.objs) { const l = G.yard.o.filter(b => b.t === 'off' && b.id !== ig).concat([o]); if (l.reduce((s, b) => s + this.area(b, G.site), 0) * .82 < Adm.used(G)) return '行政樓太小，1 樓的設施會放不下'; }
     if (o.lim !== 0 && YT[o.t].lim && o.t !== 'hall' || o.t === 'hall') { const keep = G.yard.o.filter(b => b.id !== ig && b.t !== 'gate'); let c = 0; for (const b of keep.concat([o])) if (!['green', 'park', 'trans'].includes(b.t)) c += this.area(b, G.site); if (c > W * D * 16 * LAWCOV) return '建築占地超過法規上限 70%'; }
@@ -159,7 +168,7 @@ const Yard = {
     /* 一座碼頭兩個車位；白天沒有守衛少一車，兩個守衛多一車 */
     F.tk = dO.length ? Math.max(1, dO.length * tpd * 2 - (G.sec ? G.sec[0] ? Math.min(1, G.sec[0] - 1) * -1 : 1 : 0)) : 0;
     let m = 0, k = 0; for (const [t, ds] of [['wraw', di], ['wfg', dO]]) { const l = by(t); if (!ds.length && l.length) F.warn.push([l[0].id, '沒有' + (t === 'wraw' ? '進貨' : '出貨') + '碼頭，' + (t === 'wraw' ? '材料進不來' : '貨出不去')]); for (const w of l) { const r = this.area(w, st) / 256; if (t === 'wraw') F.raw += EQ.rack.store * 3 * r; else F.fg += EQ.store.fg * 10 * r * (W.v > 1 ? 1.6 : 1); const e = this.edge(hr, this.rect(w, st)), v = (e ? 0 : gap(w, hall)) + 8 / Math.max(1, ds.length); F.dist[w.id] = v; m += v; k++; F.ports.push(this.port(G, w, e, hr)); } } for (const w of by('off')) { const e = this.edge(hr, this.rect(w, st)); if (e) F.ports.push(this.port(G, w, e, hr)); } /* 行政樓緊貼廠房也開門 */ F.m = k ? m / k : 0;
-    const n = t => by(t).length, half = v => v ? 1 + (v > 1 ? .5 : 0) : 0; F.mood = half(n('green')) * 4 + half(n('park')) * 1.5 + half(n('dorm')) * 2; F.abs = 1 - half(n('park')) * .12; F.quit = 1 - half(n('dorm')) * .3; F.off = 1 + Math.min(.24, by('off').reduce((s, o) => s + Math.max(0, this.area(o, st) - 96), 0) / 96 * .14); F.cap = 1 + n('trans') * .5; F.kwf = G.yard.sol ? .87 : 1; F.inj = n('guard') && (!G.sec || G.sec[0]) ? 1 : 1.12;
+    const n = t => by(t).length, half = v => v > 1 ? 1 + Math.min(.5, (v - 1) * .5) : v, ar = t => by(t).reduce((s, o) => s + this.area(o, st), 0) / (YT[t].w * YT[t].h * 16); F.mood = half(ar('green')) * 4 + half(ar('park')) * 1.5 + half(ar('dorm')) * 2; F.abs = 1 - half(ar('park')) * .12; F.quit = 1 - half(ar('dorm')) * .3; F.off = 1 + Math.min(.24, by('off').reduce((s, o) => s + Math.max(0, this.area(o, st) - 96), 0) / 96 * .14); F.cap = 1 + n('trans') * .5; F.kwf = G.yard.sol ? .87 : 1; F.inj = n('guard') && (!G.sec || G.sec[0]) ? 1 : 1.12;
     const dr = by('dry'), gs = by('gas'), mn = (A, B) => { let m = 99; for (const a of A) for (const b of B) m = Math.min(m, this.gap(a, b, st)); return m; }; F.gasH = mn(gs, [hall]); F.gasD = mn(gs, dr); F.gasG = mn(gs, [gate].concat(by('park'), by('off'), by('dorm'))); F.dryH = dr.length ? mn(dr, [hall]) : 0; F.dry = dr;
     const ww = (YWW[W.k] || 0) * Math.min(12, 1 + ((G.sc || 1) - 1) * .7) * 38000; F.ww = ww; F.fee = Math.round(m$(ww * (G.diff === 'easy' ? 0 : n('waste') ? .25 : 1))); return this.F = F;
   },
