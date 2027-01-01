@@ -16,7 +16,7 @@ const Layout = {
     const S = SITES[site], a = this.rect(o); objs = objs.filter(q => !q.f);
     if (a.x0 < 0 || a.y0 < 0 || a.x1 > S.w || a.y1 > S.h) return '超出廠房';
     if (o.t !== 'store' && !FLR(o.t)) for (const d of this.doors(site, objs, ignore)) if (d.x + 1 > a.x0 && d.x < a.x1 && d.y + 1 > a.y0 && d.y < a.y1) return '會擋住通' + YT[d.t].n + '的門';
-    if (o.t !== 'store' && !FLR(o.t)) { const d = this.side(site, objs.filter(b => b.id !== ignore)); if (d && d.x + 1 > a.x0 && d.x < a.x1 && d.y + 1 > a.y0 && d.y < a.y1) return '會擋住往晾片區的門'; }
+    if (o.t !== 'store' && !FLR(o.t)) for (const d of this.sides(site, objs.filter(b => b.id !== ignore))) { if (d.x + 1 > a.x0 && d.x < a.x1 && d.y + 1 > a.y0 && d.y < a.y1) return '會擋住往晾片區的門'; }
     for (const b of objs) { if (b.id === ignore || soft && FLR(b.t) && b.t !== o.t) continue; const q = this.rect(b); if (a.x0 < q.x1 && a.x1 > q.x0 && a.y0 < q.y1 && a.y1 > q.y0) return '跟' + EQ[b.t].n + '重疊'; }
     return '';
   },
@@ -41,7 +41,7 @@ const Layout = {
     /* walk：人；mat：手推車；fk：堆高機。數字是走一格的代價，0 不能走 */
     const dr_ = new Set(doors.flatMap(d => d.c)); const walk = new Float32Array(n).fill(strict ? 40 : 1), mat = new Float32Array(n).fill(strict ? 0 : 1), fk = new Float32Array(n).fill(strict || hasF && L.size ? 0 : 1), only = hasF && L.size; /* 畫了堆高機路線，堆高機就只能走路線 */
     if (strict) { /* 沒鋪走道的空地不能穿越，只有設備旁邊站得到 */ walk.fill(0); for (const o of objs) if (!FLR(o.t)) { const a = this.rq(o); for (let y = Math.max(0, a.y0 - 1); y <= Math.min(S.h - 1, a.y1); y++) for (let x = Math.max(0, a.x0 - 1); x <= Math.min(S.w - 1, a.x1); x++) walk[y * S.w + x] = 40; } }
-    for (const i of [...dr_, ...side ? side.c : []]) { if (strict) walk[i] = mat[i] = 1.1; if (strict || only) fk[i] = 1.1; }
+    for (const i of [...dr_, ...side ? [].concat(side).flatMap(d => d.c) : []]) { if (strict) walk[i] = mat[i] = 1.1; if (strict || only) fk[i] = 1.1; }
     for (const o of objs) {
       const a = this.rq(o);
       for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) {
@@ -94,7 +94,7 @@ const Layout = {
   /* 分析整條物流：原料倉庫的門→料架→五站→成品區→成品倉庫的門 */
   analyze(site, all) {
     const objs = all.filter(o => !o.f);
-    const S = SITES[site], out = all.filter(o => o.f === 9 && o.t === 'cnc'), doors = this.doors(site, objs), side = out.length ? this.side(site, objs, doors) : null, g = this.grid(site, objs, side), by = t => EQ[t] && EQ[t].out ? (t === 'cnc' ? out.map(o => ({ dock: 1, d: side, sd: 1, cells: side ? side.c : [] })) : all.filter(o => o.t === t)) : objs.filter(o => o.t === t);
+    const S = SITES[site], out = all.filter(o => o.f === 9 && o.t === 'cnc'), doors = this.doors(site, objs), sds = out.length ? this.sides(site, objs, doors) : [], side = sds[0] || null, side2 = sds[1] || null, g = this.grid(site, objs, sds), by = t => EQ[t] && EQ[t].out ? (t === 'cnc' ? out.map(o => ({ dock: 1, d: side, sd: 1, cells: side ? side.c : [] })) : all.filter(o => o.t === t)) : objs.filter(o => o.t === t);
     const pt = t => { const l = doors.filter(d => d.t === t).map(d => ({ dock: 1, d, cells: d.c })); return l.length || !(Yard.F.ports || []).some(p => p.t === t) ? l : [{ dock: 1, cells: [] }]; };
     const cellsOf = (o, c) => o.dock ? o.cells : this.around(g, o, c);
     /* 進出料口：走到口前面那幾格不用多走，從別邊進去要繞過機身。pb 記下被牆或設備頂住的口 */
@@ -102,10 +102,13 @@ const Layout = {
     const PF = new Map(), ext = (o, io, L) => { const s = !o.dock && MS.side(o, io); if (!s) return L.map(() => 0); const key = o.id + '_' + io; let f = PF.get(key); if (!f) { f = MS.face(o, s, SU); f.set = new Set(f.l.map(([x, y]) => y * g.w + x)); f.bad = !f.l.some(([x, y]) => !own[y * g.w + x]); PF.set(key, f); } if (f.bad && !pbk.has(key)) { pbk.add(key); pb.push({ o, io, s }); } return L.map(i => f.set.has(i) ? 0 : Math.abs(i % g.w + .5 - f.c[0]) + Math.abs(((i / g.w) | 0) + .5 - f.c[1]) + (f.bad ? 8 : 0)); };
     const chain = [['原料倉庫', pt('wraw')], [EQ.rack.n, by('rack')], ...STAGES.map((s, i) => [W.sn[i], by(s.eq)]), ['成品區', by('store')], ['成品倉庫', pt('wfg')]];
     for (const c of chain) { if (!c[1].length || !g.nl.size) continue; const k = c[1].filter(o => !g.nl.has(o.id)); if (k.length) c[1] = k; else c.nl = 1; }
-    const UW = SU.w, use = new Float32Array(UW * SU.h), uc = i => ((i / g.w | 0) >> 1) * UW + (i % g.w >> 1), legs = [], miss = [], FK = i => g.hasF && Yard.G_ && Mv.is(Yard.G_, Mv.seg(i, chain.length - 1)); let mixA = 0, mixN = 0; let total = 0, eff = 0, blocked = []; const lk = [], fn = new Set(), nm = o => o.dock ? o.sd ? '往晾片區的門' : '通' + YT[o.d.t].n + '的門' : EQ[o.t].n, say = (o, s, l) => { const p = o.dock ? o.d : null; if (o.dock && !p) return; const k = o.dock ? 'd' + p.i : o.id; if (!lk.some(q => q.k === k)) lk.push({ k, o: o.dock ? { t: 'store', x: p.x, y: p.y, r: 0 } : o, n: nm(o), s, l }); }, alone = (o, l) => { if (o.dock) { const X = o.d.x * 2, Y = o.d.y * 2, M = l ? g.fk : g.mat, c = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && M[y * g.w + x]; for (const k of [0, 1]) if (c(X - 1, Y + k) || c(X + 2, Y + k) || c(X + k, Y - 1) || c(X + k, Y + 2)) return false; return true; } return !this.around(g, o, l ? g.fk : g.mat).length; }, gap_ = (a, b, l) => { const w = l ? '缺堆高機路線' : '沒接到走道', p = alone(a, l), q = alone(b, l); if (p) say(a, w, l); if (q) say(b, w, l); if (!p && !q) say(b, l ? '堆高機路線中斷' : '走道中斷', l); };
+    const UW = SU.w, use = new Float32Array(UW * SU.h), uc = i => ((i / g.w | 0) >> 1) * UW + (i % g.w >> 1), legs = [], miss = [], FK = i => g.hasF && Yard.G_ && Mv.is(Yard.G_, Mv.seg(i, chain.length - 1)); let mixA = 0, mixN = 0; let total = 0, eff = 0, blocked = []; const lk = [], fn = new Set(), nm = o => o.dock ? o.sd ? o.sd > 1 ? '晾好回廠的門' : '往晾片區的門' : '通' + YT[o.d.t].n + '的門' : EQ[o.t].n, say = (o, s, l) => { const p = o.dock ? o.d : null; if (o.dock && !p) return; const k = o.dock ? 'd' + p.i : o.id; if (!lk.some(q => q.k === k)) lk.push({ k, o: o.dock ? { t: 'store', x: p.x, y: p.y, r: 0 } : o, n: nm(o), s, l }); }, alone = (o, l) => { if (o.dock) { const X = o.d.x * 2, Y = o.d.y * 2, M = l ? g.fk : g.mat, c = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && M[y * g.w + x]; for (const k of [0, 1]) if (c(X - 1, Y + k) || c(X + 2, Y + k) || c(X + k, Y - 1) || c(X + k, Y + 2)) return false; return true; } return !this.around(g, o, l ? g.fk : g.mat).length; }, gap_ = (a, b, l) => { const w = l ? '缺堆高機路線' : '沒接到走道', p = alone(a, l), q = alone(b, l); if (p) say(a, w, l); if (q) say(b, w, l); if (!p && !q) say(b, l ? '堆高機路線中斷' : '走道中斷', l); };
     for (const [n, l] of chain) if (!l.length) miss.push(n); if (EQ.gas && !by('gas').length) miss.push(EQ.gas.n); const ex = side ? Yard.F.dryH + 10 : 0;
+    /* 晾片區一進一出：片材從進的門出去，晾好從另一扇門回來；回來的門走不到時先共用一扇 */
+    const back = side2 ? out.map(() => ({ dock: 1, d: side2, sd: 2, cells: side2.c })) : null; let s2x = 0;
     for (let i = 0; i + 1 < chain.length; i++) {
-      const [na, A] = chain[i], [nb, B] = chain[i + 1], M = FK(i) ? g.fk : g.mat; if (!A.length || !B.length) continue; if (chain[i].nl || chain[i + 1].nl) { blocked.push((chain[i].nl ? na : nb) + '旁邊沒有走道，'); continue; }
+      const [na, A_] = chain[i], [nb, B] = chain[i + 1], M = FK(i) ? g.fk : g.mat; let A = A_;
+      if (back && A.length && A[0].sd) { const ok = B.every(b => { const bc = cellsOf(b, M); if (!bc.length) return 1; const f = this.field(g, M, bc), r = c => f.d[c] < 1e8; return side2.c.some(r) || !side.c.some(r); }); if (ok) A = back; else if (!chain[i + 1].nl) { s2x = 1; say(back[0], FK(i) ? '缺堆高機路線' : '沒接到走道', FK(i) ? 1 : 0); } } if (!A.length || !B.length) continue; if (chain[i].nl || chain[i + 1].nl) { blocked.push((chain[i].nl ? na : nb) + '旁邊沒有走道，'); continue; }
       let sum = 0, sumE = 0, cnt = 0, hand = 0; const pr = [], paths = [], fp = [], hp = [], ln = FK(i) && g.only;
       if (FK(i)) for (const o of A.concat(B)) fn.add(o);
       for (const b of B) {
@@ -145,7 +148,7 @@ const Layout = {
     const gasD = EQ.gas ? Yard.F.gasH : 99, dryD = EQ.gas ? Yard.F.gasD : 99;
     /* 受傷的機率：有走道少四成；堆高機和人分開走再少，混在一起走就多 */
     const mix = mixN ? mixA / mixN : 0, inj = (g.aisles ? .6 : 1) * (g.hasF ? g.lanes && g.aisles ? .55 + .6 * mix : 1.12 : 1);
-    return { inj, mix, pb, PF, nar: g.nar, nl: g.nl, badBelt: g.bad, comps: g.comps, strict: g.strict, side, doors, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], lk, fn: [...fn], jam, jams: jams.slice(0, 4), jamAll: jams, noise, rest, wc, ok: !miss.length && !blocked.length };
+    return { inj, mix, pb, PF, nar: g.nar, nl: g.nl, badBelt: g.bad, comps: g.comps, strict: g.strict, side, side2, s2x, doors, gasD, dryD, g, legs, total, eff, miss, blocked: [...new Set(blocked)], lk, fn: [...fn], jam, jams: jams.slice(0, 4), jamAll: jams, noise, rest, wc, ok: !miss.length && !blocked.length };
   },
   /* 通往戶外晾片區的門：離晾片區最近、沒被擋住的邊格 */
   /* 晾片區那扇門開在哪面牆：轉角的格子選面向晾片區的那一面 */
@@ -157,8 +160,22 @@ const Layout = {
     const q0 = Yard.inHall(G, a[0], a[1]), q1 = Yard.inHall(G, a[2], a[3]), lo = [Math.min(q0[0], q1[0]), Math.min(q0[1], q1[1])], hi = [Math.max(q0[0], q1[0]), Math.max(q0[1], q1[1])], far = (v, k) => Math.max(0, lo[k] - v, v - hi[k]);
     for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { if (x && x < S.w - 1 && y && y < S.h - 1) continue; const i = y * S.w + x; if (own[i] || ds.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) < 2)) continue; const e = this.sideE(x, y, S, p), w = [[0, y + .5], [S.w, y + .5], [x + .5, S.h], [x + .5, 0]][e], v = Math.hypot(far(w[0], 0), far(w[1], 1)) + Math.hypot(w[0] - p[0], w[1] - p[1]) * .2 + (ai && !ai.has(i) ? 500 : 0); if (v < bd) { bd = v; b = { ...this.dc(x, y, S), x, y, p }; } } return b;
   },
+  /* 第二扇門：晾好的片材從這裡回廠。跟進的門至少隔 3 格，走得到走道的格子優先 */
+  sides(site, objs, ds) { ds = ds || this.doors(site, objs); const a = this.side(site, objs, ds); if (!a) return []; const b = this.sideC(site, objs, ds, a, 1)[0]; return b ? [a, b] : [a]; },
+  sideC(site, objs, ds, a, n) {
+    const S = SITES[site], G = Yard.G_, p = a.p, k = G.dr && G.dr.side2, own = new Uint8Array(S.w * S.h); for (const o of objs) if (!o.f && !FLR(o.t)) { const r = this.rect(o); for (let y = Math.floor(r.y0); y < r.y1; y++) for (let x = Math.floor(r.x0); x < r.x1; x++) own[y * S.w + x] = o.t === 'store' ? 1 : 2; }
+    if (n === 1 && k && k[2] === Math.round(p[0]) && k[3] === Math.round(p[1]) && k[0] < S.w && k[1] < S.h && own[k[1] * S.w + k[0]] < 2 && Math.abs(k[0] - a.x) + Math.abs(k[1] - a.y) > 1) return [{ ...this.dc(k[0], k[1], S), x: k[0], y: k[1], p }];
+    const ai = this.strict(objs) ? new Set(objs.filter(o => o.t === 'aisle').map(o => Math.floor(o.y) * S.w + Math.floor(o.x))) : null, l = []; for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { if (x && x < S.w - 1 && y && y < S.h - 1) continue; const i = y * S.w + x, g = Math.abs(x - a.x) + Math.abs(y - a.y); if (own[i] || g < 3 || ds.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) < 2)) continue; const e = this.sideE(x, y, S, p), w = [[0, y + .5], [S.w, y + .5], [x + .5, S.h], [x + .5, 0]][e]; l.push([Math.hypot(w[0] - p[0], w[1] - p[1]) + (e === this.sideE(a.x, a.y, S, p) ? 0 : 4) + (ai && !ai.has(i) ? 500 : 0), x, y]); }
+    return l.sort((a, b) => a[0] - b[0]).slice(0, n).map(([, x, y]) => ({ ...this.dc(x, y, S), x, y, p }));
+  },
+  /* 還沒決定回來的門：試最近的幾格，也試兩扇門對調，挑最不塞、走最短的 */
+  sideP(G, A) {
+    const objs = G.objs.filter(o => !o.f), d = G.dr, p = A.side.p, v = (x, y) => [x, y, Math.round(p[0]), Math.round(p[1])], s0 = d.side, L = this.sideC(G.site, objs, A.doors, A.side, 200), T = L.filter((_, i) => i < 8 || i % 3 === 0).slice(0, 14); let b = null, bv = 1e9;
+    for (const c of T) for (const w of [0, 1]) { const a = v(A.side.x, A.side.y), q = v(c.x, c.y); d.side = w ? q : a; d.side2 = w ? a : q; const R = this.analyze(G.site, G.objs), z = R.total + R.jam * 25 + (R.ok ? 0 : 1e4) + (R.s2x ? 1e3 : 0) + w * 3; if (z < bv) { bv = z; b = [d.side, d.side2]; } }
+    if (b) [d.side, d.side2] = b; else { d.side = s0; delete d.side2; } return !!b;
+  },
   /* 記住每扇門的位置，只有玩家搬建築或改門才會變 */
-  pin(G, A) { if (!G.objs.some(o => !o.f && !FLR(o.t))) { G.dr = { ...G.dru }; return; } if (!A.ok && !(G.dr && Object.keys(G.dr).length)) return; const d = G.dr = G.dr || {}; for (const o of A.doors) d[o.id] = [o.x, o.y]; if (A.side) d.side = [A.side.x, A.side.y, Math.round(A.side.p[0]), Math.round(A.side.p[1])]; },
+  pin(G, A) { if (!G.objs.some(o => !o.f && !FLR(o.t))) { G.dr = { ...G.dru }; return; } if (!A.ok && !(G.dr && Object.keys(G.dr).length)) return; const d = G.dr = G.dr || {}; for (const o of A.doors) d[o.id] = [o.x, o.y]; if (A.side) d.side = [A.side.x, A.side.y, Math.round(A.side.p[0]), Math.round(A.side.p[1])]; if (A.side2) { const k = d.side2; if (A.ok && !(k && k[2] === d.side[2] && k[3] === d.side[3] && k[0] === A.side2.x && k[1] === A.side2.y)) return this.sideP(G, A); } },
   /* 自動排：依流程順序，料架靠後牆，成品區靠近通往成品倉庫的門 */
   auto(site) { if (!(W.v > 1 && W.ms === 1)) return this.auto_(site, 1); let l; for (let k = 1; k > .6; k -= .06) { l = this.auto_(site, k); if (!this.left) break; } return l; },
   auto_(site, kT) {
@@ -211,7 +228,7 @@ const Layout = {
     /* 只剩一兩格走道可以靠近的設備，路線盡量不要壓掉那幾格 */
     if (K === 'lane') for (const o of objs) { if (!EQ[o.t].ops || o.t === 'store' || o.t === 'rack') continue; const a = this.rq(o), l = []; for (let y = a.y0 - 1; y <= a.y1; y++) for (let x = a.x0 - 1; x <= a.x1; x++) if ((x < a.x0 || x >= a.x1) !== (y < a.y0 || y >= a.y1) && x >= 0 && y >= 0 && x < S.w && y < S.h && cost[y * S.w + x] > .1) l.push(y * S.w + x); if (l.length < 9) for (const i of l) cost[i] = 14; }
     const nb = (i, f) => { const x = i % S.w, y = (i / S.w) | 0; if (x) f(i - 1); if (x < S.w - 1) f(i + 1); if (y) f(i - S.w); if (y < S.h - 1) f(i + S.w); };
-    const T = []; for (const d of this.doors(site, objs)) if (!want || want({ door: 1, i: d.i })) T.push({ door: 1, c: d.c.filter(i => cost[i]) }); if (!want) { const d = all.some(o => o.f === 9 && o.t === 'cnc') && this.side(site, objs); if (d && d.c.some(i => cost[i])) T.push({ door: 1, c: d.c.filter(i => cost[i]) }); } for (const o of objs) { if (want && !want(o)) continue; if (FLR(o.t) || !(EQ[o.t].ops || EQ[o.t].st !== undefined || o.t === 'rack' || o.t === 'store' || ['brk', 'cant', 'wc', 'clinic', 'fork'].includes(o.t))) continue; const a = this.rq(o), c = []; for (let y = a.y0 - 1; y <= a.y1; y++) for (let x = a.x0 - 1; x <= a.x1; x++) { if ((x < a.x0 || x >= a.x1) === (y < a.y0 || y >= a.y1) || x < 0 || y < 0 || x >= S.w || y >= S.h) continue; const i = y * S.w + x; if (cost[i]) c.push(i); } T.push({ o, c }); }
+    const T = []; for (const d of this.doors(site, objs)) if (!want || want({ door: 1, i: d.i })) T.push({ door: 1, c: d.c.filter(i => cost[i]) }); if (!want) for (const d of all.some(o => o.f === 9 && o.t === 'cnc') ? this.sides(site, objs) : []) { if (d.c.some(i => cost[i])) T.push({ door: 1, c: d.c.filter(i => cost[i]) }); } for (const o of objs) { if (want && !want(o)) continue; if (FLR(o.t) || !(EQ[o.t].ops || EQ[o.t].st !== undefined || o.t === 'rack' || o.t === 'store' || ['brk', 'cant', 'wc', 'clinic', 'fork'].includes(o.t))) continue; const a = this.rq(o), c = []; for (let y = a.y0 - 1; y <= a.y1; y++) for (let x = a.x0 - 1; x <= a.x1; x++) { if ((x < a.x0 || x >= a.x1) === (y < a.y0 || y >= a.y1) || x < 0 || y < 0 || x >= S.w || y >= S.h) continue; const i = y * S.w + x; if (cost[i]) c.push(i); } T.push({ o, c }); }
     /* 目前最大的一片 */
     const comp = i0 => { const s = new Set([i0]), q = [i0]; while (q.length) nb(q.pop(), j => { if (A.has(j) && !s.has(j)) { s.add(j); q.push(j); } }); return s; }; let net = new Set(); const seen = new Set(); for (const i of A) if (!seen.has(i)) { const s = comp(i); for (const j of s) seen.add(j); if (s.size > net.size) net = s; }
     if (!net.size) { const d = T.find(t => t.c.length); if (!d) return { add, cells: [], stuck: T.map(t => t.o).filter(Boolean) }; const i = d.c[0]; net.add(i); if (!A.has(i)) { A.add(i); add.push(i); cost[i] = .05; } }
