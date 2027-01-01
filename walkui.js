@@ -23,7 +23,7 @@ const WalkUI = U => {
     if (p.mo < 45) add(7, '最近覺得做得不太開心。有在考慮要不要換工作。'); if (p.mo > 84) add(3, '這裡氣氛不錯，同事都很好相處。'); if (G.set.ot && p.ot > 30) add(6, `這個月已經加班 ${p.ot} 小時了，家裡有點顧不到。`); if ((p.days || 0) < 10) { if (o) add(6, '我剛來沒幾天，還在熟悉這台機器。'); else if (p.role !== 'mgr') add(4, '我剛來沒幾天，還在認識環境。'); }
     if (!L.length) add(1, HR.desk(p.role) ? '今天的事都有照進度做。' : o ? `${EQ[o.t].n}目前正常，照進度在做。` : '現在沒有分配到機台，我先整理環境。'); L.sort((a, b) => b[0] - a[0]); const n = L.filter(x => x[0] >= L[0][0] - 2); return n[(p.id + G.day) % n.length][1];
   }
-  const title = p => HR.title(p);
+  const title = p => Crew.on(Sim.G) ? Org.title(p) : HR.title(p);
   /* 遇到廠長：打招呼，再問他四件事 */
   const boss = a => {
     const G = Sim.G, h = G.hour, hi = h < 11 ? '早' : h < 18 ? '好' : '晚上好', A = View.chief(), s = bq || (A && A.fol ? '老闆，我跟著你看。看到什麼你直接跟我說。' : a.mgr ? `老闆${hi}，我剛從廠房走過來。` : a.last && a.next && a.now ? `老闆${hi}，我剛看完${a.last}，現在看${a.now}，等一下去${a.next}。` : `老闆${hi}，我正要開始巡第一站。`), f = A && A.fol;

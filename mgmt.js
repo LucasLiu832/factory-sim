@@ -1,7 +1,7 @@
 'use strict';
 /* 幹部自己做決定：老闆只看結果。G.mg 是紀錄，G.mv 是每一段用什麼搬。沒有人擔任的那一級，就由老闆自己代理 */
 HR.RANK = [
-  { n: '作業員', k: 1, d: '操作機台' }, { n: '班長', k: 1.2, d: '顧這一班的人和即時狀況。自己也操作，看到偷懶會提醒，機台壞了馬上叫修', cov: 8 },
+  { n: '作業員', k: 1, d: '操作機台' }, { n: '班長', k: 1.2, d: '顧這一班的人和即時狀況。機台缺人時自己頂上去，看到偷懶會提醒，機台壞了馬上叫修', cov: 8 },
   { n: '組長', k: 1.35, d: '跨班調人和交接。不顧機台，哪一班缺人就從別班調過來', cov: 14 }, { n: '課長', k: 1.65, d: '管一個課的產量、品質和排班。決定要不要加班', cov: 22 },
   { n: '部長', k: 2.1, d: '管部門的目標、預算和改善。缺人時自己面試錄用', cov: 34 }
 ];
@@ -38,11 +38,11 @@ const Mg = {
     /* 負責的人會跟著實際用量調補貨點，不等到快斷料才叫 */
     if (w && G.set.auto && G.set.rop < r * (L + 2) && !poor(w)) { const a = G.set.rop, t = Math.min(Sim.rawCap() * .8, r * (L + 3)); if (t > a * 1.05) { G.set.rop = Sim.round(t, Sim.qst()); G.set.lot = Math.max(G.set.lot, Sim.round(r * 3, Sim.qst())); this.say(w, `${W.raw}用得比較快，補貨點從 ${a.toLocaleString()} 調到 ${G.set.rop.toLocaleString()}`, '', 0, 'mat'); } }
     if (dy < L + 1) { const f = () => { const v = Sim.order(G.set.lot); if (v && G.set.rop < r * (L + 2)) G.set.rop = Sim.round(r * (L + 3), Sim.qst()); return v; }; if (w) { if (poor(w)) this.say(w, `${W.raw}只夠 ${dy.toFixed(1)} 天，還沒叫貨`, '可能斷料', 1, 'mat'); else if (f()) this.say(w, `${W.raw}只夠 ${dy.toFixed(1)} 天，先叫一批`, '', 0, 'mat'); } else D.push({ id: 'mat', n: '叫一批' + W.raw, e: `只夠 ${dy.toFixed(1)} 天，到貨要 ${L} 天`, f }); }
-    /* 補人 */
-    if (G.day > 2) { const ND = Wel.need(), ms = ND.find(x => x.miss > 0 && ['op', 'qa', 'tech', 'logi', 'clean'].includes(x.r)), big = G.staff.length > 90; w = this.who('dept'); if (ms && G.staff.length < Sim.staffCap()) { const c = Ops.best(ms.r), n = big ? Math.max(1, Math.min(ms.miss, Math.ceil(ms.miss * (w ? w.k : .5) / 2))) : 1, f = () => { let s = ''; for (let i = 0; i < n; i++) { const v = Ops.hire(ms.r); if (!v) break; s = s || v; if (ms.r === 'op' || ms.r === 'qa') { const lk = Sim.lack(), k = lk.indexOf(Math.max(...lk)); if (k > 0) G.staff[G.staff.length - 1].sh = k; } } return s; }; if (w) { if ((big || G.day % 2 === 0) && G.cash > Sim.fixedMonth().wage * 1.2 && c) { if (!big && poor(w) && Sim.rnd() < .5) { const z = G.cands.filter(x => x.role === ms.r).sort((p, q) => p.sk - q.sk)[0]; z.nw = 1; z.days = 0; Sim.hire(z.id); this.say(w, `錄用${ROLES[ms.r].n}${z.n}`, z.sk < .92 ? '能力普通，要多帶' : '', z.sk < .92 ? 1 : 0, 'dept'); } else { const v = f(); if (v) this.say(w, n > 1 ? `錄用${ROLES[ms.r].n} ${n} 位` : `錄用${ROLES[ms.r].n}${v}`, '月薪約 ' + Math.round(c.w).toLocaleString() + ' 元', 0, 'dept'); } } } else if (c) D.push({ id: 'hire', n: `請 ${n} 位${ROLES[ms.r].n}`, e: `還缺 ${ms.miss} 位，月薪約 ${Math.round(c.w).toLocaleString()} 元`, f }); } }
+    /* 補人 */ Crew.daily(this.who('dept'));
+    if (G.day > 2) { const ND = Wel.need(), ms = ND.find(x => x.miss > 0 && ['op', 'qa', 'tech', 'logi', 'clean'].includes(x.r)), big = G.staff.length > 90; w = this.who('dept'); if (ms && G.staff.length < Sim.staffCap() && !(Crew.on(G) && Crew.plan().mv.length)) { const c = Ops.best(ms.r), n = big ? Math.max(1, Math.min(ms.miss, Math.ceil(ms.miss * (w ? w.k : .5) / 2))) : 1, f = () => { let s = ''; for (let i = 0; i < n; i++) { const v = Ops.hire(ms.r); if (!v) break; s = s || v; if (ms.r === 'op' || ms.r === 'qa') { const lk = Sim.lack(), k = lk.indexOf(Math.max(...lk)); if (k > 0 && !Crew.on(G)) G.staff[G.staff.length - 1].sh = k; } } return s; }; if (w) { if ((big || G.day % 2 === 0) && G.cash > Sim.fixedMonth().wage * 1.2 && c) { if (!big && poor(w) && Sim.rnd() < .5) { const z = G.cands.filter(x => x.role === ms.r).sort((p, q) => p.sk - q.sk)[0]; z.nw = 1; z.days = 0; Sim.hire(z.id); this.say(w, `錄用${ROLES[ms.r].n}${z.n}`, z.sk < .92 ? '能力普通，要多帶' : '', z.sk < .92 ? 1 : 0, 'dept'); } else { const v = f(); if (v) this.say(w, n > 1 ? `錄用${ROLES[ms.r].n} ${n} 位` : `錄用${ROLES[ms.r].n}${v}`, '月薪約 ' + Math.round(c.w).toLocaleString() + ' 元', 0, 'dept'); } } } else if (c) D.push({ id: 'hire', n: `請 ${n} 位${ROLES[ms.r].n}`, e: `還缺 ${ms.miss} 位，月薪約 ${Math.round(c.w).toLocaleString()} 元`, f }); } }
     Sim.assign(); M.n = 0; M.todo = D; M.tg = Math.round(Math.min(...Sim.caps(1)) * .85 * Sim.dayH() / 8); M.lt = lt ? lt.id : 0;
   },
-  spare(k) { const G = this.G; return G.staff.filter(p => (p.role === 'op' || p.role === 'qa') && (p.rk || 0) < 2 && Math.min(p.sh || 0, G.set.shift - 1) === k).length - Sim.needOps(); },
+  spare(k) { const G = this.G; if (Crew.on(G)) return 0; return G.staff.filter(p => (p.role === 'op' || p.role === 'qa') && (p.rk || 0) < 2 && Math.min(p.sh || 0, G.set.shift - 1) === k).length - Sim.needOps(); },
   /* 每小時：班長提醒偷懶的人、把最要緊的機台排到第一個修 */
   hour() {
     const G = this.G, M = G.mg, w = this.who('watch'); if (!w) return; let n = 0; for (const p of G.staff) if (p.slack && Sim.rnd() < w.k * .45) { p.slack = false; n++; } if (n) M.sn = (M.sn || 0) + n;
@@ -107,7 +107,7 @@ const Rc = {
   /* 每小時：片材邊料打碎進料斗，造粒後送回原料倉庫 */
   hour(v) {
     const g = Sim.G, C = this.chain(); if (C[0].ok && Sim.runs('crush')) { const c = Sim.scrCap(); g.scr = Math.max(g.scr, Math.min(c, g.scr + v)); g.today.scr = (g.today.scr || 0) + v; }
-    if (C[1].ok && C[2].ok && Sim.runs('pell')) { const n = g.objs.filter(o => o.t === 'pell' && !(o.down > 0) && (o.ops || []).length).length, q = Math.min(g.scr, n * this.RATE, Math.max(0, Sim.rawCap() * .4 - g.rec)); g.scr -= q; g.rec += q * (1 - this.LOSS); g.today.rec = (g.today.rec || 0) + q; }
+    if (C[1].ok && C[2].ok && Sim.runs('pell')) { const n = g.objs.filter(o => o.t === 'pell' && !(o.down > 0) && ((o.ops || []).length || Crew.on(g))).length, q = Math.min(g.scr, n * this.RATE, Math.max(0, Sim.rawCap() * .4 - g.rec)); g.scr -= q; g.rec += q * (1 - this.LOSS); g.today.rec = (g.today.rec || 0) + q; }
   },
   /* 摻得越多越便宜，但超過一成五以後，破洞和黑點增加得很快 */
   bad: m => m <= .15 ? .02 * m : .003 + (m - .15) ** 2 * .55, mix: g => Rc.on() && g.rec > 5 ? (g.set.mixp || 0) / 100 : 0, clean() { const g = Sim.G; if (g.pp) g.pp = g.pp.filter(p => p.every(i => g.objs.some(o => o.id === i))); }

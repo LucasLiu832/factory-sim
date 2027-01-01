@@ -81,15 +81,16 @@ const Wel = {
   need() {
     const G = this.G, S = Att.R() ? Att.heads(Att.R()) : G.set.shift, L = [], have = (r, f = () => true) => G.staff.filter(p => p.role === r && f(p)).length, by = {}; let qs = 0;
     for (const o of G.objs) { const e = { st: EQ[o.t].st, ops: MS.ops(o) }; if (e.st === 3) { qs += e.ops.length; continue; } if (e.ops && e.ops.length) (by[o.t] = by[o.t] || [0, 0])[0]++, by[o.t][1] += e.ops.length; }
-    const im = this.cnt('imm'); if (im) by.imm = [im, Math.ceil(im / 3)]; let on = 0; const at = {}; for (const p of G.staff) if (p.at) { const o = G.objs.find(o => o.id === p.at); if (o) at[o.t] = (at[o.t] || 0) + 1; }
+    const im = this.cnt('imm'); if (im) by.imm = [im, Crew.on(G) ? im : Math.ceil(im / 3)]; let on = 0; const at = {}; for (const p of G.staff) if (p.at) { const o = G.objs.find(o => o.id === p.at); if (o) at[o.t] = (at[o.t] || 0) + 1; }
     const posts = Object.keys(by).map(t => { on += by[t][1]; return { n: EQ[t].n, c: by[t][0], need: Math.ceil(by[t][1] * S), at: at[t] || 0, per: by[t][1] }; });
     const op = have('op', p => (p.rk || 0) < 2), T = Sim.trans(), bn = Math.min(...Sim.caps(1)), lg = have('logi'), fk = this.cnt('fork'), mc = G.objs.filter(Sim.isM).length;
     let ln = Math.max(1, Math.ceil(bn * Math.max(.05, T.per) / q$(400) / .92 - .15)); ln = Math.min(160, ln);
+    if (Crew.on(G)) { L.push(...Crew.rows(posts)); } else {
     L.push({ r: 'op', need: Math.ceil(on * S), have: op, posts, why: '每台機器要有人操作，' + (Att.R() ? '輪休的組別也要排滿' : S > 1 ? S + ' 個班都要排滿' : '一班') });
     L.push({ r: 'qa', need: Math.ceil(qs * S), have: have('qa', p => (p.rk || 0) < 2), why: '每張檢驗台一人。人不夠時，會調作業員來頂' });
-    L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.ceil(Math.max(1, ln) * S), have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' });
+    L.push({ r: 'tech', need: Math.max(1, Math.ceil(mc / 14)) + (S > 1 ? 1 : 0), have: have('tech'), why: '大約 14 台機器配一位' }); L.push({ r: 'logi', need: Math.ceil(Math.max(1, ln) * S), have: lg, why: '依目前的搬運距離，要這麼多人才跟得上產線' }); }
     L.push({ r: 'sales', need: Math.max(Sim.salesN(), G.set.shift), have: have('sales'), why: '產能越大，越需要業務去找訂單' }); L.push({ r: 'mgr', need: 1, have: have('mgr'), why: '一間廠一位廠長' });
-    L.push({ r: 'clean', need: Ops.need(), have: have('clean'), why: `地面現在 ${Math.round(G.cl ? G.cl.v : 80)} 分。人不夠會慢慢變髒，比較容易滑倒` }); if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L[1], k = Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
+    L.push({ r: 'clean', need: Ops.need(), have: have('clean'), why: `地面現在 ${Math.round(G.cl ? G.cl.v : 80)} 分。人不夠會慢慢變髒，比較容易滑倒` }); if (this.cnt('kitchen')) L.push({ r: 'cook', need: Math.max(1, Math.ceil((G.staff.length - (this.staff('cook').some(p => p.rk) ? 30 : 0)) / 60)), have: have('cook'), why: '一位廚師最多煮 60 份，有廚師長可以多做 30 份' }); if (this.cnt('clinic')) L.push({ r: 'nurse', need: 1, have: have('nurse'), why: '醫護室要有護理師才能發揮作用' }); const a = L[0], b = L.find(x => x.r === 'qa') || L[1], k = Crew.on(G) ? 0 : Math.max(0, Math.min(a.have - a.need, b.need - b.have)); if (k) { a.have -= 0; a.lend = k; b.cov = k; } for (const x of L) x.miss = Math.max(0, x.need - x.have - (x.cov || 0)); return L;
   },
   /* ---------- 面試 ---------- */
   cand(p) { p.exp = Sim.clamp(Math.round((p.sk - .78) * 24 + Sim.rr(-2, 3)), 0, 18); p.nf = Sim.rnd() < .3 ? 1 : 0; p.min = Math.max(this.G.mw, Sim.round(p.w * Sim.rr(.9, 1), 500)); p.q = {}; return p; },

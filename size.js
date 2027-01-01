@@ -15,7 +15,7 @@ const MS = {
   k(o) { return this.K[this.z(o)].k; }, cap(o) { return EQ[o.t].cap * this.K[this.z(o)].c; }, kw(o) { return (EQ[o.t].kw || 0) * this.K[this.z(o)].kw; }, mv(o) { return EQ[o.t].mv * (o.q ? .5 : this.K[this.z(o)].p); },
   price(o) { const e = EQ[o.t], z = this.z(o); return o.q ? e.price / 2 : z > 1 ? Math.round(e.price * this.K[z].p / 1e4) * 1e4 : e.price; },
   /* 大型的機器多一個人；位置接在最後一位旁邊 */
-  ops(o) { const p = EQ[o.t].ops; if (!p || p.length < 2 || this.z(o) < 3) return p; if (!p.x3) { const a = p[p.length - 1], b = p[p.length - 2]; Object.defineProperty(p, 'x3', { value: p.concat([[-a[0] || b[0], a[1]]]), enumerable: false }); } return p.x3; },
+  ops(o) { const p = EQ[o.t].ops; if (!p || p.length < 2 || W.k === 'foam' && W.v > 1 || this.z(o) < 3) return p; if (!p.x3) { const a = p[p.length - 1], b = p[p.length - 2]; Object.defineProperty(p, 'x3', { value: p.concat([[-a[0] || b[0], a[1]]]), enumerable: false }); } return p.x3; },
   /* ---------- 進出料口 ---------- */
   /* a 前（y 小）、b 右、c 後（y 大）、d 左，都是設備沒有旋轉時的邊 */
   P0: { saw: ['a', 'c'], cnc: ['a', 'c'], weld: ['a', 'c'], qc: ['c', 'a'], pack: ['c', 'd'], rack: ['d', 'd'], crush: ['a', 'c'], silo: ['a', 'c'], pell: ['c', 'a'], imm: ['a', 'c'] }, PT: {}, H0: { qc: 1, pack: 1, rack: 1 }, HAND: {}, D: { a: [0, -1], b: [1, 0], c: [0, 1], d: [-1, 0] },
