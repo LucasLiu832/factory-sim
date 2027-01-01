@@ -51,11 +51,13 @@ const MARK = {
 const CO = {
   /* 背心分部門，安全帽只分職級：作業員、班長、組長、課長、部長、廠長 */
   VD: { mfg: '#F26A1B', qa: '#C6E02B', mt: '#2E86DE', wh: '#E0457B', ad: '#8E63C7' }, HAT: ['#F2F2EC', '#F4B41A', '#2467B3', '#2E8B57', '#E8762C', '#C8321F'], RKN: ['作業員', '班長', '組長', '課長', '部長', '廠長'],
-  dept: p => { const d = HR.DEPT.find(d => d[2].includes(p.role)); return d ? d[0] : 'ad'; }, vestOf: p => (Sim.G.brand.vd || CO.VD)[CO.dept(p)] || '#F26A1B', hatOf: p => (Sim.G.brand.hat || CO.HAT)[CO.rkOf(p)],
-  fixB(b) { if (!b.vd) b.vd = { ...CO.VD, ...(b.vc ? { mfg: b.vc } : {}) }; if (!b.hat) { b.hat = CO.HAT.slice(); if (b.helm) { b.hat[0] = b.helm.op || b.hat[0]; if (b.helm.lead) b.hat[1] = b.helm.lead; if (b.helm.mgr) b.hat[5] = b.helm.mgr; } } return b; },
+  dept: p => { const d = HR.DEPT.find(d => d[2].includes(p.role)); return d ? d[0] : 'ad'; }, vestOf: p => (Sim.G.brand.vd || CO.VD)[CO.dept(p)] || '#F26A1B', /* 每個部門自己決定穿不穿背心 */
+  VN: ['mfg', 'qa', 'mt', 'wh', 'ad'], vstD: d => { const b = Sim.G.brand; return !!(b.vw ? b.vw[d] : b.vest); }, vst: p => CO.vstD(CO.dept(p)), vstK: g => { const b = g.brand, n = g.staff ? g.staff.length : 0; if (!b.vw) return b.vest ? 1 : 0; return n ? g.staff.filter(p => b.vw[CO.dept(p)]).length / n : CO.VN.filter(k => b.vw[k]).length / 5; },
+  hatOf: p => (Sim.G.brand.hat || CO.HAT)[CO.rkOf(p)],
+  fixB(b) { if (!b.vw) { b.vw = {}; for (const k of CO.VN) b.vw[k] = b.vest ? 1 : 0; } if (!b.vd) b.vd = { ...CO.VD, ...(b.vc ? { mfg: b.vc } : {}) }; if (!b.hat) { b.hat = CO.HAT.slice(); if (b.helm) { b.hat[0] = b.helm.op || b.hat[0]; if (b.helm.lead) b.hat[1] = b.helm.lead; if (b.helm.mgr) b.hat[5] = b.helm.mgr; } } return b; },
   /* 招牌上的公司名稱：太長就把字縮小，全部都要看得到。回傳寬度 */
   fit(c, s, px, max, min = .5) { const f = v => { c.font = `700 ${v}px "Noto Sans TC",sans-serif`; return c.measureText(s).width; }; let w = f(px); if (w > max) w = f(Math.max(px * min, px * max / w)); return Math.min(max, w); },
-  brand: () => ({ n: '我的工廠', shape: 'hex', sym: 'gear', tx: '鋼', c1: '#F4A622', c2: '#14191B', uni: '#1F3A5F', pants: '#2A3036', vest: 1, vd: { ...CO.VD }, hat: CO.HAT.slice(), glove: '#D9D3C4' }),
+  brand: () => ({ n: '我的工廠', shape: 'hex', sym: 'gear', tx: '鋼', c1: '#F4A622', c2: '#14191B', uni: '#1F3A5F', pants: '#2A3036', vest: 1, vw: { mfg: 1, qa: 1, mt: 1, wh: 1, ad: 1 }, vd: { ...CO.VD }, hat: CO.HAT.slice(), glove: '#D9D3C4' }),
   ppe: () => ({ helm: 1, gog: 1, glove: 1, shoe: 1, ear: 0, mask: 0 }),
   sup: ind => (SUPS[ind] || SUPS.metal).map(() => ({ k: 1, n: 0, late: 0, bad: 0, q: 0, qn: 0 })),
   esc: t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'),
@@ -65,7 +67,7 @@ const CO = {
   rkOf: p => p.role === 'mgr' ? 5 : Math.min(4, p.rk || 0),
   /* 沒戴的防護具讓受傷機率變成幾倍 */
   risk: g => Object.keys(PPE).reduce((s, k) => s * (g.ppe[k] ? 1 : PPE[k].r), 1),
-  ppeCost: g => Object.keys(PPE).reduce((s, k) => s + (g.ppe[k] ? PPE[k].c : 0), 0) + (g.brand.vest ? 25 : 0) + 180,
+  ppeCost: g => Object.keys(PPE).reduce((s, k) => s + (g.ppe[k] ? PPE[k].c : 0), 0) + Math.round(25 * CO.vstK(g)) + 180,
   LV: [0, 1, 1.25, 1.5], UPK: [0, .45, .7], UPD: [0, 16, 24], BDK: [0, 1, .7, .5]
 };
 if (typeof module !== 'undefined') Object.assign(globalThis, { SUPS, CAUSE, CAUSES, PPE, PAL, HPAL, VPAL, MARK, CO });

@@ -59,9 +59,9 @@ const View = (() => {
   function gear(n, col, hat) { const k = n + col; let m = hats[k]; if (m === undefined) { const a = ATLAS[n]; if (!a || !raws[a[0]] || !masks[a[0]]) return null; const cut = (im, q = im.width / raws[a[0]].width) => { const c = document.createElement('canvas'); c.width = a[3]; c.height = a[4]; c.getContext('2d').drawImage(im, a[1] * q, a[2] * q, a[3] * q, a[4] * q, 0, 0, a[3], a[4]); return c; }; m = hats[k] = tint(cut(raws[a[0]]), cut(masks[a[0]]), hat ? [null, col, null] : [col, null, null], REFO); } return m; }
   function wearOn(n, x, y, col, hat) { const m = gear(n, col, hat), a = ATLAS[n]; if (!m) return; const k = z / PPM, p = S(x, y); cx.drawImage(m, p[0] - a[5] * k, p[1] - a[6] * k, a[3] * k, a[4] * k); }
   /* 識別頁的大圖 */
-  async function dress(c, w) {
+  async function dress(c, w, vd = 'mfg') {
     const N = ['', '_m', '_v', '_vm', '_h', '_g'], B = bigs[w] = bigs[w] || await Promise.all(N.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who_${w}${n}.webp`; }))), G = Sim.G; if (!G || !c.isConnected) return; const b = G.brand, P = G.ppe, g = c.getContext('2d'); c.width = B[0].width; c.height = B[0].height; const full = v => { const k = document.createElement('canvas'); k.width = k.height = 2; const q = k.getContext('2d'); q.fillStyle = v; q.fillRect(0, 0, 2, 2); return k; };
-    g.drawImage(tint(B[0], B[1], [b.uni, b.pants, P.glove ? b.glove : null], REF), 0, 0); if (b.vest) g.drawImage(tint(B[2], B[3], [b.vd.mfg, null, null], REFO), 0, 0); if (P.gog) g.drawImage(B[5], 0, 0); if (P.helm) g.drawImage(tint(B[4], full('#0f0'), [null, b.hat[0], null], REFO), 0, 0);
+    g.drawImage(tint(B[0], B[1], [b.uni, b.pants, P.glove ? b.glove : null], REF), 0, 0); if (CO.vstD(vd)) g.drawImage(tint(B[2], B[3], [b.vd[vd], null, null], REFO), 0, 0); if (P.gog) g.drawImage(B[5], 0, 0); if (P.helm) g.drawImage(tint(B[4], full('#0f0'), [null, b.hat[0], null], REFO), 0, 0);
     g.save(); g.translate(...(w === 'm' ? LOGO_M : LOGO_F)); g.scale(.3, .3); CO.draw(g, b); g.restore();
   }
   const LOGO_M = [330, 255], LOGO_F = [325, 270];
@@ -293,8 +293,8 @@ const View = (() => {
   const isW = o => (EQ[o.t].sp || o.t) === 'weld';
   function man(a) {
     const p = a.p; if (a.fork) { spr('fk' + (a.load ? 1 : 0) + a.dir + '_s', a.x, a.y, 0, .55); return spr('fk' + (a.load ? 1 : 0) + a.dir, a.x, a.y); }
-    const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' && !Sim.G.brand.vest ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe;
-    spr(n, a.x, a.y); if (B.vest && v < 3) wearOn(n + '_v', a.x, a.y, CO.vestOf(p)); if (P.gog && v < 3) spr(n + '_g', a.x, a.y); if (P.helm) wearOn(n + '_h', a.x, a.y, CO.hatOf(p), 1);
+    const c = S(a.x, a.y); cx.fillStyle = 'rgba(0,0,0,.33)'; cx.beginPath(); cx.ellipse(c[0] + z * .12, c[1], z * .34, z * .17, 0, 0, 7); cx.fill(); const v = p.role === 'mgr' && !CO.vst(p) ? 3 : p.v % 3, n = 'p' + v + (a.mv ? (a.load && p.role === 'logi' ? 'c' : 'w') + a.dir + '_' + Math.floor(a.ph) % 6 : (p.slack ? 't' : a.obj ? (a.obj.t === 'cnc' || a.obj.t === 'weld' ? 'a' : 'b') : 's') + a.dir), B = Sim.G.brand, P = Sim.G.ppe;
+    spr(n, a.x, a.y); if (v < 3 && CO.vst(p)) wearOn(n + '_v', a.x, a.y, CO.vestOf(p)); if (P.gog && v < 3) spr(n + '_g', a.x, a.y); if (P.helm) wearOn(n + '_h', a.x, a.y, CO.hatOf(p), 1);
   }
   function belt(o, c) { if (Sim.A.badBelt.has(o.id)) return; if (!Sim.G.open || o._ax === 'x') { if (o._ax === 'x' && Sim.G.today.made > 0) spr('part', c[0], c[1], .82); return; } const f = (t * .35 + o.id * .37) % 1; if (Sim.G.wip[0] + Sim.G.wip[1] < 1) return; for (const k of [0, .5]) { const q = ((f + k) % 1) * 2 - 1; spr('part', c[0] + (o._ax === 'h' ? q : 0), c[1] + (o._ax === 'h' ? 0 : -q), .86); } }
   function badges() {
